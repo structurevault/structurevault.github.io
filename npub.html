@@ -1,490 +1,334 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><link rel="icon" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team Key Scanner</title>
+<title>Team Keys — Nostr</title>
+<meta name="description" content="Enter an npub public key to look up which team it belongs to — Red or Blue — with a yellow example key to practice on.">
 <!--
-  TEAM KEY SCANNER — SPARK Centre Castle Battle
-  Type a team's npub (public key) to unlock that team's Nostr profile:
-  profile, posts, who they follow and which relays they use — read live from Nostr relays.
-  Only the two team keys in TEAMS unlock a dossier. Any other key is turned away.
+  TEAM KEYS — SPARK Centre Castle Battle
+  Cypherpunk key registry. Type an npub public key in and the registry
+  reveals which team it belongs to — RED (attackers) or BLUE (defenders).
+  A YELLOW key is the worked example: tap it to try the lookup. Public keys
+  only (npub) — safe to share. The secret key (nsec) is never shown.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #121018;
-    --panel: #1d1927;
-    --panel-2: #241e31;
-    --line: #37304b;
-    --text: #efeaf7;
-    --muted: #9a92b4;
-    --red: #e5484d;
-    --blue: #4a9eea;
-    --gold: #f5b83d;
-    --ok: #3fcf7a;
-    --nostr: #a45be9;
-    --accent: var(--nostr);
-    --accent-soft: rgba(164, 91, 233, .14);
-  }
-  body.team-red  { --accent: var(--red);  --accent-soft: rgba(229, 72, 77, .14); }
-  body.team-blue { --accent: var(--blue); --accent-soft: rgba(74, 158, 234, .14); }
+:root{
+  --bg:#05070a; --ink:#d8ffe6; --muted:#6f8c7e;
+  --red:#ff2e4d; --blue:#2ea6ff; --yellow:#ffd23d; --green:#39ff9e;
+  --accent:var(--green); --accent-dim:#0c1f17;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Share Tech Mono",ui-monospace,monospace;
+  overflow-x:hidden; position:relative;
+  padding:clamp(16px,3vw,40px);
+}
+/* matrix canvas + scanlines + vignette */
+#matrix{position:fixed;inset:0;z-index:0;opacity:.14;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,#0008 2px 3px);mix-blend-mode:overlay;opacity:.5}
+body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% -10%,#0f3,transparent 60%),radial-gradient(ellipse at 50% 120%,#036,transparent 55%);opacity:.12}
+.wrap{position:relative;z-index:3;max-width:900px;margin:0 auto}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    min-height: 100vh;
-    background: var(--bg);
-    background-image: radial-gradient(ellipse at 50% -10%, var(--accent-soft), transparent 60%);
-    color: var(--text);
-    font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.45;
-    padding: clamp(16px, 2.5vw, 36px);
-    transition: background-color .3s;
-  }
-  .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-  .pix { font-family: "Silkscreen", monospace; }
-  a { color: var(--accent); }
+h1{font-family:"Silkscreen",monospace;font-size:clamp(24px,5vw,52px);line-height:1;letter-spacing:1px;
+  text-shadow:0 0 14px var(--accent);color:#eafff3}
+h1 .br{color:var(--accent)}
+.sub{color:var(--muted);margin-top:10px;font-size:clamp(13px,1.6vw,16px)}
+.sub .blink{color:var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);margin:18px 0 22px;opacity:.6}
 
-  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
-  header h1 { font-family: "Silkscreen", monospace; font-size: clamp(22px, 3.4vw, 40px); letter-spacing: 1px; }
-  header h1 .r { color: var(--red); }
-  header h1 .b { color: var(--blue); }
-  .relays { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-  .relays span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 20px; }
-  .relays i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .relays .on i { background: var(--ok); }
-  .relays .bad i { background: var(--red); }
+/* ---- npub input ---- */
+.lookup{border:2px solid #1c2a24;border-radius:14px;padding:clamp(16px,3vw,26px);
+  background:linear-gradient(180deg,#0a0f0d,#070a09);box-shadow:0 0 40px -18px var(--accent);margin-bottom:12px}
+.lookup .lab{font-family:"Silkscreen",monospace;font-size:11px;letter-spacing:1px;color:var(--accent);margin-bottom:10px;display:block}
+.inrow{display:flex;gap:10px;flex-wrap:wrap}
+#npubIn{flex:1;min-width:220px;background:#02040a;border:1px solid #244;border-radius:8px;
+  padding:14px 16px;color:#eafff3;font-family:"Share Tech Mono",monospace;font-size:clamp(13px,1.8vw,16px);
+  letter-spacing:.5px;outline:none}
+#npubIn:focus{border-color:var(--accent);box-shadow:0 0 16px -4px var(--accent)}
+#npubIn::placeholder{color:#3c5a4d}
+#reviewBtn{font-family:"Silkscreen",monospace;font-size:clamp(12px,1.6vw,15px);letter-spacing:1px;
+  padding:14px 24px;border:2px solid var(--accent);border-radius:8px;cursor:pointer;
+  background:#0a1410;color:var(--accent);box-shadow:0 0 18px -6px var(--accent)}
+#reviewBtn:active{transform:translateY(2px)}
+.hint{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.5}
+.hint b{color:var(--yellow)}
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2vw, 24px); }
-  .card h2 { font-family: "Silkscreen", monospace; font-size: 18px; color: var(--accent); margin-bottom: 12px; letter-spacing: .5px; }
+/* ---- key card ---- */
+.card{
+  --c:var(--accent);
+  border:2px solid var(--c); border-radius:14px; padding:clamp(18px,3vw,34px);
+  background:linear-gradient(180deg,#0a0f0d,#070a09);
+  box-shadow:0 0 40px -14px var(--c), inset 0 0 60px -40px var(--c);
+  position:relative; overflow:hidden; margin-bottom:22px}
+.card.red{--c:var(--red)} .card.blue{--c:var(--blue)} .card.yellow{--c:var(--yellow)} .card.unknown{--c:#ff6a3d}
+.card.neutral{--c:#5f6f68}
+.card::before{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--c) 7%,transparent) 38px 39px);
+  pointer-events:none}
+.card[hidden]{display:none}
+.cardhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:relative}
+.castle{width:clamp(74px,12vw,104px);height:auto;color:var(--c);flex:none;
+  filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 70%,transparent))}
+.castle .flag{animation:wave 1.6s ease-in-out infinite;transform-origin:left}
+@keyframes wave{50%{transform:scaleX(.6) translateX(3px)}}
+.ttl{min-width:0}
+.tag{font-family:"Silkscreen",monospace;font-size:11px;letter-spacing:2px;color:var(--c);opacity:.85}
+.name{font-family:"Silkscreen",monospace;font-size:clamp(22px,4vw,40px);color:#fff;line-height:1.05;
+  text-shadow:0 0 16px var(--c);margin-top:4px}
+.role{color:var(--muted);font-size:14px;margin-top:6px}
 
-  /* ---------- gate ---------- */
-  .gate { text-align: center; padding: clamp(22px, 4vw, 44px) clamp(16px, 3vw, 36px); border: 2px solid var(--line); }
-  .gate .lock { font-size: 54px; line-height: 1; margin-bottom: 8px; }
-  .gate h2 { color: var(--text); font-size: clamp(18px, 2.4vw, 26px); }
-  .gate p { color: var(--muted); max-width: 560px; margin: 0 auto 18px; }
-  .entry { display: flex; gap: 10px; max-width: 760px; margin: 0 auto; }
-  .entry input {
-    flex: 1; min-width: 0;
-    font: 700 16px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
-    padding: 14px 16px; border-radius: 10px;
-    background: #0d0b12; color: var(--text);
-    border: 2px solid var(--line); outline: none;
-  }
-  .entry input:focus { border-color: var(--nostr); }
-  button {
-    font-family: "Silkscreen", monospace; font-size: 16px; font-weight: 700;
-    border: 0; border-radius: 10px; padding: 12px 20px; cursor: pointer;
-    background: var(--accent); color: #fff;
-  }
-  button:active { transform: translateY(2px); }
-  button.ghost { background: none; border: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 8px 14px; }
-  .msg { min-height: 1.6em; margin-top: 14px; font-weight: 700; }
-  .msg.err { color: var(--red); }
-  .msg.warn { color: var(--gold); }
-  .shake { animation: shake .4s; }
-  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-  .gate.ok { border-color: var(--accent); }
-  @media (max-width: 560px) { .entry { flex-direction: column; } }
+.keybox{margin-top:20px;position:relative}
+.keybox label{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-family:"Silkscreen",monospace;font-size:11px;letter-spacing:1px;color:var(--c);margin-bottom:8px}
+.npub{display:block;background:#02040a;border:1px solid color-mix(in srgb,var(--c) 40%,#1a1a1a);
+  border-radius:8px;padding:14px 16px;color:#eafff3;font-size:clamp(12px,1.8vw,16px);
+  word-break:break-all;line-height:1.6}
+.npub b{color:var(--c)}
+.copy{font-family:"Silkscreen",monospace;font-size:11px;letter-spacing:1px;cursor:pointer;
+  background:none;border:1px solid var(--c);color:var(--c);border-radius:6px;padding:6px 12px}
+.copy:active{transform:translateY(1px)}
+.copy.done{background:var(--c);color:#02040a}
+.use{font-family:"Silkscreen",monospace;font-size:11px;letter-spacing:1px;cursor:pointer;margin-top:16px;
+  background:var(--c);border:0;color:#02040a;border-radius:6px;padding:10px 16px}
+.use:active{transform:translateY(1px)}
 
-  /* ---------- dossier ---------- */
-  #dossier { display: none; flex-direction: column; gap: 18px; }
-  body.unlocked #dossier { display: flex; }
-  body.unlocked .gate { display: none; }
+.note{color:var(--muted);font-size:13px;margin-top:14px;line-height:1.5}
+.note b{color:var(--yellow)}
+.lockline{color:var(--muted);font-size:13px;margin-top:10px}
+.lockline b{color:var(--red)}
 
-  .profile { padding: 0; overflow: hidden; border: 2px solid var(--accent); }
-  .banner { height: clamp(120px, 22vw, 220px); background: var(--panel-2) center / cover no-repeat; }
-  .who { display: flex; gap: 18px; align-items: flex-end; padding: 0 clamp(16px, 2vw, 24px); margin-top: -54px; flex-wrap: wrap; }
-  .avatar {
-    width: 112px; height: 112px; border-radius: 50%; flex: none;
-    background: var(--panel-2) center / cover no-repeat;
-    border: 4px solid var(--accent); box-shadow: 0 0 0 4px var(--panel);
-  }
-  .names { padding-bottom: 6px; min-width: 0; }
-  .names h3 { font-size: clamp(22px, 3vw, 32px); line-height: 1.1; }
-  .names .handle { color: var(--muted); }
-  .teambadge {
-    display: inline-block; margin-bottom: 6px;
-    font-family: "Silkscreen", monospace; font-size: 13px;
-    background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 20px;
-  }
-  .about { padding: 14px clamp(16px, 2vw, 24px) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .tag { color: var(--accent); font-weight: 700; }
-  .meta { padding: 8px clamp(16px, 2vw, 24px) 0; color: var(--muted); font-size: 15px; }
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-top: 16px; }
-  .stat { padding: 14px 8px; text-align: center; border-right: 1px solid var(--line); }
-  .stat:last-child { border-right: 0; }
-  .stat b { display: block; font-family: "Silkscreen", monospace; font-size: clamp(18px, 2.4vw, 28px); color: var(--accent); }
-  .stat span { color: var(--muted); font-size: 14px; }
-  @media (max-width: 560px) {
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stat:nth-child(2) { border-right: 0; }
-    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-  }
-
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-  .side { display: flex; flex-direction: column; gap: 18px; }
-  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
-
-  .post { padding: 14px 0; border-top: 1px solid var(--line); }
-  .post:first-of-type { border-top: 0; padding-top: 0; }
-  .post .when { color: var(--muted); font-size: 14px; margin-bottom: 4px; }
-  .post .body { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .post img { display: block; max-width: 100%; max-height: 360px; border-radius: 8px; margin-top: 8px; }
-  .post .kind { font-family: "Silkscreen", monospace; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
-  .empty { color: var(--muted); font-style: italic; }
-
-  .person { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .person:first-of-type { border-top: 0; padding-top: 0; }
-  .person .pic { width: 40px; height: 40px; border-radius: 50%; flex: none; background: var(--panel-2) center / cover no-repeat; border: 2px solid var(--line); }
-  .person.red .pic { border-color: var(--red); }
-  .person.blue .pic { border-color: var(--blue); }
-  .person .nm { font-weight: 700; }
-  .person small { display: block; color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-
-  .relayrow { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-family: ui-monospace, Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
-  .relayrow:first-of-type { border-top: 0; }
-  .relayrow em { font-style: normal; color: var(--muted); font-family: "Atkinson Hyperlegible", sans-serif; flex: none; }
-
-  .key { margin-bottom: 12px; }
-  .key:last-child { margin-bottom: 0; }
-  .key label { display: block; font-weight: 700; margin-bottom: 4px; }
-  .key label em { font-style: normal; color: var(--muted); font-weight: 400; font-size: 14px; }
-  .key code {
-    display: block; padding: 8px 10px; border-radius: 8px; background: #0d0b12; border: 1px solid var(--line);
-    font: 13px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; color: var(--text);
-  }
-  .note { color: var(--muted); font-size: 14px; margin-top: 10px; }
-
-  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .live { color: var(--muted); font-size: 14px; }
-  .live i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: blink 1.6s infinite; }
-  @keyframes blink { 50% { opacity: .25; } }
-  @media (prefers-reduced-motion: reduce) { .shake, .live i { animation: none; } }
+.back{display:inline-flex;gap:8px;align-items:center;margin-bottom:20px;color:var(--accent);
+  text-decoration:none;font-family:"Silkscreen",monospace;font-size:12px;letter-spacing:1px;
+  border:1px solid #1c2a24;background:#0a1410;padding:9px 16px;border-radius:8px}
+.back:hover{box-shadow:0 0 14px -4px var(--accent)}
+@media(prefers-reduced-motion:reduce){.sub .blink,.castle .flag{animation:none}}
 </style>
 </head>
 <body>
+<canvas id="matrix"></canvas>
 <div class="wrap">
+  <a class="back" href="index.html">◂ HOME</a>
+  <h1>TEAM <span class="br">KEYS</span></h1>
+  <p class="sub">// enter an npub to review its team<span class="blink">_</span></p>
+  <div class="rule"></div>
 
-<header>
-  <h1><span class="r">Red</span> vs <span class="b">Blue</span> — Key Scanner</h1>
-  <div class="relays" id="relayStatus"></div>
-</header>
-
-<section class="card gate" id="gate">
-  <div class="lock" id="lockIcon">🔒</div>
-  <h2 class="pix">Enter your team's public key</h2>
-  <p>Your team's <b>npub</b> is its public key. It's safe to share, and anyone who has it can look your team up on Nostr.</p>
-  <form class="entry" id="form" autocomplete="off">
-    <input id="npub" placeholder="npub1…" spellcheck="false" autocapitalize="off" aria-label="npub public key">
-    <button type="submit">Unlock</button>
-  </form>
-  <div class="msg" id="msg" role="status" aria-live="polite"></div>
-</section>
-
-<section id="dossier">
-  <div class="bar">
-    <div class="live"><i></i><span id="liveText">Live from Nostr relays</span></div>
-    <button class="ghost" id="lockBtn" type="button">🔒 Lock and try another key</button>
+  <!-- npub lookup -->
+  <div class="lookup">
+    <span class="lab">▸ paste or type an npub public key</span>
+    <div class="inrow">
+      <input id="npubIn" type="text" placeholder="npub1..." autocomplete="off" spellcheck="false"
+             onkeydown="if(event.key==='Enter')review()">
+      <button id="reviewBtn" onclick="review()">REVIEW ▸</button>
+    </div>
+    <p class="hint">Find a team's key hidden in the Minecraft world, type it in, and the registry tells you whose it is. Not sure what one looks like? Try the <b>yellow example</b> below.</p>
   </div>
 
-  <article class="card profile">
-    <div class="banner" id="pBanner"></div>
-    <div class="who">
-      <div class="avatar" id="pAvatar"></div>
-      <div class="names">
-        <span class="teambadge" id="pBadge"></span>
-        <h3 id="pName"></h3>
-        <div class="handle" id="pHandle"></div>
+  <!-- result card: hidden until a key is entered -->
+  <section class="card" id="resultCard" hidden>
+    <div class="cardhead">
+      <svg class="castle" id="resCastle" viewBox="0 0 80 64" aria-hidden="true"></svg>
+      <div class="ttl">
+        <div class="tag" id="resTag">PUBLIC KEY · NPUB</div>
+        <div class="name" id="resName">—</div>
+        <div class="role" id="resRole"></div>
       </div>
     </div>
-    <div class="about" id="pAbout"></div>
-    <div class="meta" id="pMeta"></div>
-    <div class="stats">
-      <div class="stat"><b id="sPosts">–</b><span>Posts</span></div>
-      <div class="stat"><b id="sFollow">–</b><span>Following</span></div>
-      <div class="stat"><b id="sRelays">–</b><span>Relays</span></div>
-      <div class="stat"><b id="sSeen">–</b><span>Last post</span></div>
+    <div class="keybox">
+      <label><span>▸ npub · public key (safe to share)</span><button class="copy" id="resCopy" onclick="copyKey()">COPY</button></label>
+      <code class="npub" id="resNpub"></code>
     </div>
-  </article>
+    <p class="lockline">🔐 The matching secret key (<b>nsec</b>) is never shown here — only the team that owns it should ever see it.</p>
+  </section>
 
-  <div class="grid2">
-    <section class="card">
-      <h2>📜 Posts</h2>
-      <div id="posts"><p class="empty">Asking the relays…</p></div>
-    </section>
-    <div class="side">
-      <section class="card">
-        <h2>👀 Following</h2>
-        <div id="follows"><p class="empty">Asking the relays…</p></div>
-      </section>
-      <section class="card">
-        <h2>📡 Relays they use</h2>
-        <div id="relayList"><p class="empty">Asking the relays…</p></div>
-      </section>
-      <section class="card">
-        <h2>🔑 Keys</h2>
-        <div class="key"><label>npub <em>· public key, easy to read</em></label><code id="kNpub"></code></div>
-        <div class="key"><label>hex <em>· the same key, as computers store it</em></label><code id="kHex"></code></div>
-        <p class="note">🔐 The secret key (<b>nsec</b>) is never shown here. Only the team that owns it should ever see it.</p>
-      </section>
+  <!-- example (colour hidden until revealed) -->
+  <section class="card neutral" id="exampleCard">
+    <div class="cardhead">
+      <svg class="castle" id="exCastle" viewBox="0 0 80 64" aria-hidden="true"></svg>
+      <div class="ttl">
+        <div class="tag" id="exTag">▸ EXAMPLE · PUBLIC KEY</div>
+        <div class="name" id="exName">EXAMPLE</div>
+        <div class="role" id="exRole">A practice npub so you can see the shape of one — tap below to review which key it is.</div>
+      </div>
     </div>
-  </div>
-</section>
-
+    <div class="keybox">
+      <label><span>▸ npub · example only</span><button class="copy" id="exCopy" onclick="copy(EXAMPLE,'exCopy')">COPY</button></label>
+      <code class="npub" id="exNpub"></code>
+    </div>
+    <button class="use" onclick="useExample()">▸ USE THIS EXAMPLE</button>
+    <p class="note">Every npub starts with <b>npub1</b> and is exactly 63 characters long. The last 6 characters are a built-in checksum, so a single typo makes the whole key invalid.</p>
+  </section>
 </div>
 
 <script>
-var TEAMS = {
-  blue: { npub: "npub1dnm9zy96ujmgwr53yf7jc0yllhl7lrx3lmv8uh7g5c4agsr26lpsscfa3u", label: "🛡️ BLUE TEAM" },
-  red:  { npub: "npub1faa7lpak6zqqt3x2k02ja5kn9u285vxwcmy4mjtq9js27nxqwnaspdeyla", label: "⚔️ RED TEAM" }
+// Public keys only (npub) — safe to share. The real teams are RED and BLUE;
+// YELLOW is just the worked example.
+var KEYS = {
+  red:    { name:"RED TEAM",  tag:"RED · PUBLIC KEY", role:"The attackers — storming the castle gate",
+            npub:"npub1faa7lpak6zqqt3x2k02ja5kn9u285vxwcmy4mjtq9js27nxqwnaspdeyla" },
+  blue:   { name:"BLUE TEAM", tag:"BLUE · PUBLIC KEY", role:"The defenders — holding the castle walls",
+            npub:"npub1dnm9zy96ujmgwr53yf7jc0yllhl7lrx3lmv8uh7g5c4agsr26lpsscfa3u" },
+  yellow: { name:"YELLOW TEAM", tag:"YELLOW · EXAMPLE KEY", role:"The example key — a practice npub, not a real team",
+            npub:"npub1xfmyrkatm302cdd95gw453mkaluh6a9qha2hykk87qlgmeaupess3khdf4" }
 };
-var RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.snort.social"];
+var EXAMPLE = KEYS.yellow.npub;
+var lastNpub = "";
 
-/* ---------- bech32 (npub) decoding, with checksum check ---------- */
-var CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-function polymod(values) {
-  var GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3], chk = 1;
-  values.forEach(function (v) {
-    var top = chk >>> 25;
-    chk = ((chk & 0x1ffffff) << 5) ^ v;
-    for (var i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= GEN[i];
-  });
-  return chk;
+// pixel castle (uses currentColor so each card tints it)
+function castleSVG(){
+  return (
+  '<g fill="currentColor">'+
+  '<rect x="37" y="2" width="2" height="12"/>'+
+  '<path class="flag" d="M39 3 L52 6 L39 9 Z"/>'+
+  '<path d="M30 14 h4 v3 h4 v-3 h4 v3 h4 v-3 h4 v8 h-24 Z"/>'+
+  '<rect x="30" y="22" width="20" height="30"/>'+
+  '<path d="M6 24 h3 v3 h3 v-3 h3 v3 h3 v-3 h3 v6 h-18 Z"/>'+
+  '<rect x="6" y="30" width="18" height="22"/>'+
+  '<path d="M56 24 h3 v3 h3 v-3 h3 v3 h3 v-3 h3 v6 h-18 Z"/>'+
+  '<rect x="56" y="30" width="18" height="22"/>'+
+  '<path d="M20 34 h3 v3 h3 v-3 h3 v3 h3 v-3 h3 v3 h3 v-3 h3 v3 h3 v-3 h3 v6 h-36 Z"/>'+
+  '<rect x="20" y="40" width="40" height="12"/>'+
+  '<rect x="4" y="52" width="72" height="4"/>'+
+  '</g>'+
+  '<path d="M34 52 v-8 a6 6 0 0 1 12 0 v8 Z" fill="#02040a"/>'+
+  '<path d="M34 52 v-8 a6 6 0 0 1 12 0 v8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>'+
+  '<rect x="13" y="36" width="4" height="7" rx="2" fill="#02040a"/>'+
+  '<rect x="63" y="36" width="4" height="7" rx="2" fill="#02040a"/>'
+  );
 }
-/* returns { hex } or { error: "format" | "checksum" | "prefix" } */
-function decodeNpub(str) {
-  str = String(str || "").trim().toLowerCase().replace(/^nostr:/, "");
-  if (str.indexOf("nsec1") === 0) return { error: "nsec" };
-  if (str.indexOf("npub1") !== 0) return { error: "prefix" };
-  var data = [];
-  for (var i = 5; i < str.length; i++) {
-    var v = CHARSET.indexOf(str[i]);
-    if (v < 0) return { error: "format" };
-    data.push(v);
+document.getElementById('resCastle').innerHTML = castleSVG();
+document.getElementById('exCastle').innerHTML = castleSVG();
+
+function fmt(npub){ return '<b>npub1</b>' + npub.slice(5); }
+document.getElementById('exNpub').innerHTML = fmt(EXAMPLE);
+
+// ---- the lookup ----
+function review(){
+  var raw = document.getElementById('npubIn').value.trim();
+  var val = raw.toLowerCase();
+  var card = document.getElementById('resultCard');
+  var name = document.getElementById('resName');
+  var role = document.getElementById('resRole');
+  var tag  = document.getElementById('resTag');
+  var npub = document.getElementById('resNpub');
+  var castle = document.getElementById('resCastle');
+  var copyBtn = document.getElementById('resCopy');
+  card.hidden = false;
+
+  if(!val){
+    card.className = 'card unknown';
+    tag.textContent = 'NO KEY ENTERED';
+    name.textContent = '✗ EMPTY';
+    role.textContent = 'Type an npub into the box above, then tap REVIEW.';
+    castle.style.visibility = 'hidden';
+    npub.textContent = '—';
+    copyBtn.style.display = 'none';
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
   }
-  if (str.length !== 63) return { error: "length" };
-  var hrp = "npub", exp = [];
-  for (var j = 0; j < hrp.length; j++) exp.push(hrp.charCodeAt(j) >> 5);
-  exp.push(0);
-  for (var k = 0; k < hrp.length; k++) exp.push(hrp.charCodeAt(k) & 31);
-  if (polymod(exp.concat(data)) !== 1) return { error: "checksum" };
-  var acc = 0, bits = 0, bytes = [];
-  data.slice(0, -6).forEach(function (v) {
-    acc = (acc << 5) | v; bits += 5;
-    while (bits >= 8) { bits -= 8; bytes.push((acc >> bits) & 255); }
-  });
-  return { hex: bytes.map(function (b) { return b.toString(16).padStart(2, "0"); }).join("") };
-}
 
-Object.keys(TEAMS).forEach(function (t) { TEAMS[t].hex = decodeNpub(TEAMS[t].npub).hex; });
-function teamOf(hex) {
-  for (var t in TEAMS) if (TEAMS[t].hex === hex) return t;
-  return null;
-}
+  var found = null;
+  for(var t in KEYS){ if(KEYS[t].npub.toLowerCase() === val){ found = t; break; } }
 
-/* ---------- helpers ---------- */
-function $(id) { return document.getElementById(id); }
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
-}
-function safeUrl(u) { return /^https:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : ""; }
-/* escape text, then make links, hashtags and images look nice */
-function richText(s) {
-  var imgs = [];
-  var html = esc(s).replace(/https:\/\/[^\s<]+/g, function (u) {
-    var raw = u.replace(/&amp;/g, "&");
-    if (/\.(png|jpe?g|gif|webp)(\?|$)/i.test(raw)) { imgs.push(raw); return ""; }
-    return '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>";
-  }).replace(/(^|\s)#(\w+)/g, '$1<span class="tag">#$2</span>');
-  return html.trim() + imgs.map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy">'; }).join("");
-}
-function ago(sec) {
-  var d = Math.max(0, Date.now() / 1000 - sec);
-  if (d < 60) return "just now";
-  if (d < 3600) return Math.floor(d / 60) + " min ago";
-  if (d < 86400) return Math.floor(d / 3600) + " hr ago";
-  if (d < 86400 * 30) return Math.floor(d / 86400) + " days ago";
-  return new Date(sec * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
-}
-function fullDate(sec) {
-  return new Date(sec * 1000).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-function shortKey(hex) { return hex.slice(0, 8) + "…" + hex.slice(-6); }
-function bg(el, url) { var u = safeUrl(url); el.style.backgroundImage = u ? 'url("' + u + '")' : ""; }
-
-/* ---------- relay pool: one shared subscription for both teams ---------- */
-var events = {};      /* id -> event */
-var latest = {};      /* pubkey:kind -> newest replaceable event */
-var relayState = {};
-var current = null;   /* hex of the unlocked team */
-
-function store(ev) {
-  if (!ev || events[ev.id]) return;
-  if (!teamOf(ev.pubkey)) return;           /* only ever show the two team keys */
-  events[ev.id] = ev;
-  if (ev.kind === 0 || ev.kind === 3 || ev.kind === 10002) {
-    var k = ev.pubkey + ":" + ev.kind;
-    if (!latest[k] || latest[k].created_at < ev.created_at) latest[k] = ev;
+  if(!found){
+    card.className = 'card unknown';
+    tag.textContent = 'UNKNOWN KEY';
+    name.textContent = '✗ NO MATCH';
+    role.textContent = val.indexOf('npub1')!==0
+        ? 'That isn’t an npub — a public key starts with "npub1" and is 63 characters long.'
+        : 'This key isn’t on the registry. Check for a typo — the last 6 characters are a checksum.';
+    castle.style.visibility = 'hidden';
+    npub.innerHTML = raw ? fmt(raw.toLowerCase()) : '—';
+    copyBtn.style.display = 'none';
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
   }
-  scheduleRender();
+
+  // The yellow key is only the worked example — just confirm that's what it is,
+  // not a team-style "win" reveal like Red or Blue.
+  if(found === 'yellow'){
+    card.className = 'card yellow';
+    tag.textContent = 'YELLOW · EXAMPLE KEY';
+    name.textContent = '✓ THE YELLOW EXAMPLE KEY';
+    role.textContent = 'This is the yellow example key — a practice npub so you can see what one looks like. It isn’t a real team.';
+    castle.style.visibility = 'hidden';
+    npub.innerHTML = fmt(KEYS[found].npub);
+    lastNpub = KEYS[found].npub;
+    copyBtn.style.display = '';
+    copyBtn.textContent = 'COPY';
+    copyBtn.classList.remove('done');
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
+
+  var k = KEYS[found];
+  card.className = 'card ' + found;
+  tag.textContent = k.tag;
+  name.textContent = k.name;
+  role.textContent = k.role;
+  castle.style.visibility = 'visible';
+  npub.innerHTML = fmt(k.npub);
+  lastNpub = k.npub;
+  copyBtn.style.display = '';
+  copyBtn.textContent = 'COPY';
+  copyBtn.classList.remove('done');
+  card.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-function connect(url) {
-  var ws;
-  relayState[url] = "wait"; drawRelays();
-  try { ws = new WebSocket(url); } catch (e) { relayState[url] = "bad"; drawRelays(); return; }
-  ws.onopen = function () {
-    relayState[url] = "on"; drawRelays();
-    var authors = Object.keys(TEAMS).map(function (t) { return TEAMS[t].hex; });
-    ws.send(JSON.stringify(["REQ", "teams", { authors: authors, kinds: [0, 1, 3, 6, 10002, 30023], limit: 500 }]));
-  };
-  ws.onmessage = function (m) {
-    try { var d = JSON.parse(m.data); if (d[0] === "EVENT") store(d[2]); } catch (e) {}
-  };
-  ws.onerror = function () { relayState[url] = "bad"; drawRelays(); };
-  ws.onclose = function () {
-    relayState[url] = "bad"; drawRelays();
-    setTimeout(function () { connect(url); }, 15000);   /* try again later */
-  };
-}
-function drawRelays() {
-  $("relayStatus").innerHTML = RELAYS.map(function (u) {
-    var s = relayState[u] || "wait";
-    return '<span class="' + s + '" title="' + esc(u) + '"><i></i>' + esc(u.replace("wss://", "")) + "</span>";
-  }).join("");
-  var on = RELAYS.filter(function (u) { return relayState[u] === "on"; }).length;
-  $("liveText").textContent = "Live from " + on + " of " + RELAYS.length + " Nostr relays";
+function useExample(){
+  var input = document.getElementById('npubIn');
+  input.value = EXAMPLE;
+  // only now does the example reveal that it's the yellow key
+  document.getElementById('exampleCard').className = 'card yellow';
+  document.getElementById('exTag').textContent = 'YELLOW · EXAMPLE KEY';
+  document.getElementById('exName').textContent = 'YELLOW';
+  document.getElementById('exRole').textContent = 'The yellow example key — a practice npub, not a real team.';
+  review();
 }
 
-/* ---------- rendering ---------- */
-var renderTimer = null;
-function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 80); }
-
-function profileOf(hex) {
-  var ev = latest[hex + ":0"];
-  if (!ev) return {};
-  try { return JSON.parse(ev.content) || {}; } catch (e) { return {}; }
+// ---- copy helpers ----
+function copyKey(){ copy(lastNpub,'resCopy'); }
+function copy(text, btnId){
+  var btn = document.getElementById(btnId);
+  var done = function(){ btn.textContent='COPIED ✓'; btn.classList.add('done');
+    setTimeout(function(){ btn.textContent='COPY'; btn.classList.remove('done'); }, 1400); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(text); done(); });
+  } else { fallback(text); done(); }
+}
+function fallback(text){
+  var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);
 }
 
-function render() {
-  if (!current) return;
-  var team = teamOf(current), p = profileOf(current);
-  document.body.classList.remove("team-red", "team-blue");
-  document.body.classList.add("team-" + team);
-
-  $("pBadge").textContent = TEAMS[team].label;
-  $("pName").textContent = p.display_name || p.name || (team === "red" ? "Red Team" : "Blue Team");
-  $("pHandle").textContent = p.name ? "@" + p.name : "";
-  $("pAbout").innerHTML = p.about ? richText(p.about) : '<span class="empty">No profile found yet…</span>';
-  bg($("pBanner"), p.banner);
-  bg($("pAvatar"), p.picture);
-  var meta = [];
-  var site = safeUrl(p.website);
-  if (site) meta.push('🌐 <a href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(site.replace(/^https:\/\//, "")) + "</a>");
-  if (p.nip05) meta.push("✔️ " + esc(p.nip05));
-  if (p.lud16) meta.push("⚡ " + esc(p.lud16));
-  var prof = latest[current + ":0"];
-  if (prof) meta.push("Profile updated " + ago(prof.created_at));
-  $("pMeta").innerHTML = meta.join(" &nbsp;·&nbsp; ");
-
-  /* posts */
-  var posts = Object.keys(events).map(function (id) { return events[id]; }).filter(function (e) {
-    return e.pubkey === current && (e.kind === 1 || e.kind === 6 || e.kind === 30023);
-  }).sort(function (a, b) { return b.created_at - a.created_at; });
-  $("posts").innerHTML = posts.length ? posts.map(function (e) {
-    var label = e.kind === 6 ? "REPOST" : e.kind === 30023 ? "ARTICLE" : "";
-    var text = e.content;
-    if (e.kind === 6) { try { text = JSON.parse(e.content).content; } catch (x) { text = "(repost)"; } }
-    if (e.kind === 30023) {
-      var title = (e.tags.filter(function (t) { return t[0] === "title"; })[0] || [])[1];
-      if (title) text = title + "\n\n" + text;
+// ---- matrix rain ----
+(function(){
+  var c=document.getElementById('matrix'), x=c.getContext('2d'), cols, drops, fs=14;
+  var glyphs='01ABCDEFnpubnsec$#@'.split('');
+  function size(){ c.width=innerWidth; c.height=innerHeight; cols=Math.floor(c.width/fs);
+    drops=Array(cols).fill(0).map(function(){return Math.random()*c.height/fs;}); }
+  size(); addEventListener('resize', size);
+  function draw(){
+    x.fillStyle='rgba(5,7,10,.08)'; x.fillRect(0,0,c.width,c.height);
+    x.font=fs+'px "Share Tech Mono",monospace';
+    for(var i=0;i<cols;i++){
+      x.fillStyle = Math.random()<.015 ? '#eafff3' : '#1f9c5f';
+      x.fillText(glyphs[Math.floor(Math.random()*glyphs.length)], i*fs, drops[i]*fs);
+      if(drops[i]*fs>c.height && Math.random()>.975) drops[i]=0;
+      drops[i]++;
     }
-    return '<div class="post"><div class="when" title="' + esc(fullDate(e.created_at)) + '">' + esc(ago(e.created_at)) +
-      (label ? '<span class="kind">' + label + "</span>" : "") + "</div>" +
-      '<div class="body">' + richText(text) + "</div></div>";
-  }).join("") : '<p class="empty">No posts yet.</p>';
-
-  /* follows */
-  var contacts = latest[current + ":3"];
-  var pks = contacts ? contacts.tags.filter(function (t) { return t[0] === "p" && /^[0-9a-f]{64}$/.test(t[1]); }) : [];
-  $("follows").innerHTML = !contacts ? '<p class="empty">No follow list yet.</p>' :
-    !pks.length ? '<p class="empty">Not following anyone.</p>' :
-    pks.map(function (t) {
-      var hex = t[1], ft = teamOf(hex), fp = ft ? profileOf(hex) : {};
-      var nm = fp.display_name || fp.name || t[3] || "Someone on Nostr";
-      return '<div class="person ' + (ft || "") + '"><div class="pic" ' +
-        (safeUrl(fp.picture) ? 'style="background-image:url(&quot;' + esc(fp.picture) + '&quot;)"' : "") + "></div>" +
-        '<div><div class="nm">' + esc(nm) + (ft && ft !== team ? " 👀" : "") + "</div><small>" + esc(shortKey(hex)) + "</small></div></div>";
-    }).join("");
-
-  /* relays */
-  var rl = latest[current + ":10002"];
-  var rs = rl ? rl.tags.filter(function (t) { return t[0] === "r" && t[1]; }) : [];
-  $("relayList").innerHTML = rs.length ? rs.map(function (t) {
-    var mode = t[2] === "read" ? "📥 read" : t[2] === "write" ? "📤 write" : "📥📤 read + write";
-    return '<div class="relayrow"><span>' + esc(t[1].replace(/^wss:\/\//, "")) + "</span><em>" + mode + "</em></div>";
-  }).join("") : '<p class="empty">No relay list yet.</p>';
-
-  /* stats */
-  $("sPosts").textContent = posts.length;
-  $("sFollow").textContent = contacts ? pks.length : "–";
-  $("sRelays").textContent = rl ? rs.length : "–";
-  $("sSeen").textContent = posts.length ? ago(posts[0].created_at).replace(" ago", "") : "–";
-}
-
-/* ---------- unlocking ---------- */
-var MESSAGES = {
-  nsec: ["🚨 Whoa! That's a SECRET key (nsec). Never paste it anywhere — tell your teacher. Use the npub instead.", "err"],
-  prefix: ["A public key starts with npub1… Check you copied the whole thing.", "err"],
-  format: ["That has a character that can't be in an npub. npubs never use 1, b, i or o after the start.", "err"],
-  length: ["Not quite the right length. An npub is exactly 63 characters — something is missing or extra.", "err"],
-  checksum: ["Close, but there's a typo! The last 6 characters are a checksum, and they don't match.", "err"],
-  other: ["That's a real Nostr key… but it isn't a team key. Access denied. 🚫", "warn"]
-};
-
-function unlock(value) {
-  var r = decodeNpub(value), m = MESSAGES[r.error];
-  if (r.hex && !teamOf(r.hex)) m = MESSAGES.other;
-  if (m) {
-    var g = $("gate");
-    $("msg").textContent = m[0];
-    $("msg").className = "msg " + m[1];
-    g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
-    $("lockIcon").textContent = "🔒";
-    return false;
   }
-  current = r.hex;
-  var team = teamOf(current);
-  $("kNpub").textContent = TEAMS[team].npub;
-  $("kHex").textContent = current;
-  document.body.classList.add("unlocked");
-  render();
-  window.scrollTo(0, 0);
-  return true;
-}
-
-function lock() {
-  current = null;
-  document.body.classList.remove("unlocked", "team-red", "team-blue");
-  $("npub").value = "";
-  $("msg").textContent = "";
-  $("lockIcon").textContent = "🔒";
-  $("npub").focus();
-}
-
-$("form").addEventListener("submit", function (e) { e.preventDefault(); unlock($("npub").value); });
-$("npub").addEventListener("input", function () { $("msg").textContent = ""; });
-$("lockBtn").addEventListener("click", lock);
-
-drawRelays();
-RELAYS.forEach(connect);
-setInterval(function () { if (current) render(); }, 60000);   /* keep "x min ago" fresh */
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){ draw(); } else { setInterval(draw, 60); }
+})();
 </script>
 </body>
 </html>

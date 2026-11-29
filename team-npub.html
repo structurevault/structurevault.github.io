@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><link rel="icon" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Key Viewer</title>
 <!--
@@ -33,6 +33,7 @@
   }
   body.red  { --team: var(--red);  --team-soft: rgba(229, 72, 77, .13); }
   body.blue { --team: var(--blue); --team-soft: rgba(74, 158, 234, .13); }
+  body.yellow { --team: var(--gold); --team-soft: rgba(245, 184, 61, .13); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: var(--bg);
@@ -44,6 +45,7 @@
   }
   body.red  { background: radial-gradient(ellipse at 50% -10%, #3a1520, var(--bg) 60%) fixed; }
   body.blue { background: radial-gradient(ellipse at 50% -10%, #142a46, var(--bg) 60%) fixed; }
+  body.yellow { background: radial-gradient(ellipse at 50% -10%, #3a2e10, var(--bg) 60%) fixed; }
   .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
   .pix { font-family: "Silkscreen", monospace; }
 
@@ -229,7 +231,8 @@
 /* ---------- the two team keys (hex form of each npub) ---------- */
 var TEAMS = {
   "6cf65110bae4b6870e91227d2c3c9ffdffef8cd1fed87e5fc8a62bd4406ad7c3": { id: "blue", name: "Blue Team", icon: "🔵", emoji: "🛡️" },
-  "4f7bef87b6d08005c4cab3d52ed2d32f147a30cec6c95dc9602ca0af4cc074fb": { id: "red",  name: "Red Team",  icon: "🔴", emoji: "⚔️" }
+  "4f7bef87b6d08005c4cab3d52ed2d32f147a30cec6c95dc9602ca0af4cc074fb": { id: "red",  name: "Red Team",  icon: "🔴", emoji: "⚔️" },
+  "327641dbabdc5eac35a5a21d5a4776eff97d74a0bf55725ac7f03e8de7bc0e61": { id: "yellow", name: "Yellow Team", icon: "🟡", emoji: "⭐" }
 };
 var RELAYS = [
   "wss://relay.damus.io",

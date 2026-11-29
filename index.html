@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>SPARK Centre — Explore</title><meta name="description" content="Touch-screen launcher for every StructureVault page."><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="favicon.svg"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>SPARK Centre — Explore</title><meta name="description" content="Touch-screen launcher for every StructureVault page."><style>
 :root{font-family:ui-rounded,system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;--bg:#0d0b1d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -10%,#2b2160,#0d0b1d 70%) fixed;user-select:none}
@@ -40,6 +40,7 @@ footer{position:fixed;left:40px;bottom:24px;color:#8f88c0;font-size:15px;pointer
 <script>
 // To add a page: add one line here. cat = filter group, live = shows a LIVE badge.
 const PAGES=[
+ {f:'brute-force.html',t:'Brute Force Attack',d:'Find the IP in Minecraft, then try the 100 most-used passwords to break into Umbrel',i:'🔓',cat:'Networks & Security',a:'#ff7a59',b:'#5b0f1a'},
  {f:'npub.html',t:'Team Key Scanner',d:'Enter your team’s npub to unlock its Nostr profile',i:'🔑',cat:'Networks & Security',live:1,a:'#e5484d',b:'#1f4fb8'},
  {f:'seed.html',t:'Seed Phrase Vault',d:'Type your team’s 12 secret words to open its Bitcoin wallet',i:'🌱',cat:'Networks & Security',a:'#f7931a',b:'#1f4fb8'},
  {f:'breakin.html',t:'Break In',d:'Crack the red & blue Umbrel servers',i:'🔓',cat:'Networks & Security',a:'#e5484d',b:'#4a9eea'},
