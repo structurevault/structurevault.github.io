@@ -4,118 +4,245 @@
 <meta charset="UTF-8"><link rel="icon" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Treasure Hunt Scores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      TREASURE HUNT LEADERBOARD
      Live from the published Google Sheet. Each row is a group,
-     each column after the first is a treasure colour. Score =
-     total treasures found. Refreshes every 30 seconds.
+     each column after the first is a treasure colour (Red, Blue…).
+     Every treasure is drawn as a pixel-art gem. Score = total.
+     Refreshes every 30 s. Add ?demo to the URL to watch fake
+     treasures roll in and preview the animations.
      ============================================================ */
   :root {
-    --bg: #0f1a2b;
-    --panel: #172640;
-    --panel-2: #1e3152;
+    --bg: #0d1626;
+    --panel: #16233b;
+    --panel-2: #1d2f50;
     --ink: #f4efe3;
     --muted: #9fb0c8;
     --gold: #f2c14e;
     --silver: #c9d3df;
     --bronze: #d38b4f;
-    --bar-track: #0c1524;
+    --pixel: "Press Start 2P", ui-monospace, monospace;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { background: var(--bg); color: var(--ink); }
+  html { background: var(--bg); }
   body {
+    background: transparent; color: var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    min-height: 100vh;
-    padding: clamp(16px, 3vw, 40px);
+    min-height: 100vh; overflow-x: hidden;
   }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; padding: clamp(16px, 3vw, 40px); }
+  img.px { image-rendering: pixelated; display: block; }
+
+  /* ---------- header ---------- */
   header {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-    gap: 8px 24px; margin-bottom: clamp(16px, 2.5vw, 32px);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px 24px; margin-bottom: clamp(18px, 2.5vw, 32px);
   }
+  .title { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); }
+  .chest-wrap { position: relative; width: clamp(56px, 7vw, 96px); flex: none; }
+  .chest-wrap img { width: 100%; animation: chestBob 2.6s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+  .chest-wrap .glint { position: absolute; }
+  .chest-wrap .glint:nth-of-type(1) { top: -8%; left: 8%; --s: 0s; }
+  .chest-wrap .glint:nth-of-type(2) { top: 10%; right: -6%; --s: 1.2s; }
+  .chest-wrap .glint:nth-of-type(3) { top: -18%; left: 55%; --s: 2.1s; }
   h1 {
-    font-size: clamp(28px, 4.5vw, 56px); font-weight: 800; letter-spacing: 0.01em;
+    font-family: var(--pixel); font-weight: 400; line-height: 1.35;
+    font-size: clamp(18px, 3.4vw, 44px);
+    text-shadow: 0 4px 0 #000;
   }
-  h1 span { color: var(--gold); }
-  #status { color: var(--muted); font-size: clamp(13px, 1.3vw, 16px); }
+  h1 span { color: var(--gold); display: inline-block; animation: shimmer 3s linear infinite; background: linear-gradient(90deg, var(--gold) 0%, #fff6c9 45%, var(--gold) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  #status { color: var(--muted); font-size: clamp(13px, 1.3vw, 16px); display: flex; align-items: center; gap: 8px; }
+  #status::before { content: ''; width: 9px; height: 9px; background: #34c27a; box-shadow: 0 0 8px #34c27a; animation: blink 1.6s steps(2) infinite; }
   #status.err { color: #ff8a80; }
+  #status.err::before { background: #ff5a4f; box-shadow: 0 0 8px #ff5a4f; }
 
-  /* summary strip */
-  #summary {
-    display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: clamp(16px, 2.5vw, 28px);
-  }
+  /* ---------- summary ---------- */
+  #summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: clamp(18px, 2.5vw, 28px); }
   .stat {
-    background: var(--panel); border-radius: 14px; padding: 12px 18px; min-width: 130px;
+    background: var(--panel); border-radius: 6px; padding: 12px 18px; min-width: 140px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.25);
+    animation: rowIn .5s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d, 0s);
   }
-  .stat .n { font-size: clamp(26px, 3vw, 40px); font-weight: 800; font-variant-numeric: tabular-nums; }
-  .stat .l { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .stat img { width: 34px; animation: chestBob 2.6s ease-in-out infinite; animation-delay: var(--b, 0s); }
+  .stat .n { font-family: var(--pixel); font-size: clamp(18px, 2.2vw, 28px); line-height: 1.2; }
+  .stat .n small { font-size: .5em; color: var(--muted); }
+  .stat .l { color: var(--muted); font-size: 14px; margin-top: 4px; }
 
-  /* leaderboard */
+  /* ---------- leaderboard ---------- */
   #board { list-style: none; display: grid; gap: 8px; }
   .row {
-    display: grid;
-    grid-template-columns: 3.2em 6.5em 1fr auto;
+    position: relative;
+    display: grid; grid-template-columns: 3em 5.5em 1fr auto;
     align-items: center; gap: 14px;
-    background: var(--panel); border-radius: 14px;
-    padding: 10px 16px;
+    background: var(--panel); border-radius: 6px;
+    padding: 10px 16px; min-height: 3.4em;
     font-size: clamp(15px, 1.7vw, 22px);
-    transition: transform 0.4s ease;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.25);
   }
+  .row.enter { animation: rowIn .55s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
   .row.top { background: var(--panel-2); }
+  .row.r1 { box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(242,193,78,.55), 0 0 26px rgba(242,193,78,.18); }
+  .row.gain { animation: gain 1.8s ease-out both; animation-delay: var(--g, 0s); }
   .rank {
-    font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted);
-    width: 2.2em; height: 2.2em; border-radius: 50%;
-    display: grid; place-items: center; font-size: 0.9em;
+    position: relative;
+    font-family: var(--pixel); font-size: .7em; color: var(--muted);
+    width: 2.6em; height: 2.6em; display: grid; place-items: center;
   }
+  .r1 .rank, .r2 .rank, .r3 .rank { border-radius: 4px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
   .r1 .rank { background: var(--gold); color: #3a2a00; }
   .r2 .rank { background: var(--silver); color: #1c2430; }
   .r3 .rank { background: var(--bronze); color: #2e1600; }
-  .name { font-weight: 800; font-size: 1.15em; white-space: nowrap; }
-  .bar {
-    height: 0.9em; background: var(--bar-track); border-radius: 99px; overflow: hidden;
-    display: flex;
+  .crown { position: absolute; width: 2.4em; left: 50%; top: -1.55em; margin-left: -1.2em; animation: crown 1.4s ease-in-out infinite; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+  .name { font-family: var(--pixel); font-size: .85em; white-space: nowrap; }
+  .zero .name, .zero .rank { opacity: .5; }
+
+  .tray { display: flex; flex-wrap: wrap; gap: .25em; align-items: center; min-height: 1.5em; }
+  .empty { color: var(--muted); opacity: .45; font-size: .7em; letter-spacing: .04em; }
+  .more { font-family: var(--pixel); font-size: .6em; color: var(--muted); margin-left: .3em; }
+  .gem { position: relative; width: 1.5em; height: 1.35em; display: inline-block; animation: bob 2.4s ease-in-out var(--b) infinite; }
+  .gem img { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+  .gem.intro { animation: pop .55s cubic-bezier(.3,1.7,.5,1) var(--d) both, bob 2.4s ease-in-out calc(var(--d) + .55s) infinite; }
+  .gem.new { animation: drop 1s cubic-bezier(.3,1.35,.5,1) var(--d) both, bob 2.4s ease-in-out calc(var(--d) + 1s) infinite; }
+  .gem.new img { animation: flash 1s ease-out var(--d) both; }
+
+  /* pixel twinkle star */
+  .gem::after, .glint {
+    content: ''; width: .16em; height: .16em; background: #fff;
+    box-shadow: .16em 0 #fff, -.16em 0 #fff, 0 .16em #fff, 0 -.16em #fff;
+    opacity: 0; animation: twinkle 3.6s ease-in-out var(--s) infinite;
   }
-  .bar i { display: block; height: 100%; transition: width 0.6s ease; }
-  .counts { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85em;
+  .gem::after { position: absolute; top: .05em; right: .1em; }
+  .chest-wrap .glint { font-size: clamp(22px, 3vw, 36px); }
+
+  .counts { position: relative; display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .8em; }
+  .chip img { width: .95em; }
+  .total { font-family: var(--pixel); min-width: 2.2em; text-align: right; font-size: 1em; }
+  .plus {
+    position: absolute; right: 0; top: -.4em; font-family: var(--pixel); font-size: .8em;
+    color: var(--gold); text-shadow: 0 3px 0 #000; pointer-events: none;
+    animation: floatUp 1.6s ease-out var(--g) both;
   }
-  .dot { width: 0.75em; height: 0.75em; border-radius: 50%; display: inline-block; flex: none; }
-  .total {
-    font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right;
-    font-size: 1.25em;
+  .spark { position: fixed; width: 7px; height: 7px; pointer-events: none; z-index: 50; animation: fly .75s ease-out forwards; }
+
+  /* ---------- keyframes ---------- */
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+  @keyframes chestBob { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-6px) rotate(2deg) } }
+  @keyframes pop { 0% { transform: scale(0) rotate(-40deg); opacity: 0 } 100% { transform: scale(1) rotate(0); opacity: 1 } }
+  @keyframes drop {
+    0% { transform: translateY(-4em) scale(1.8) rotate(-30deg); opacity: 0 }
+    55% { transform: translateY(0) scale(1.4) rotate(8deg); opacity: 1 }
+    100% { transform: translateY(0) scale(1) rotate(0) }
   }
-  .zero { opacity: 0.55; }
+  @keyframes flash { 0%,50% { filter: brightness(2.2) drop-shadow(0 0 8px #fff) } 100% { filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)) } }
+  @keyframes twinkle { 0%,70%,100% { opacity: 0; transform: scale(.4) } 80% { opacity: 1; transform: scale(1) } }
+  @keyframes rowIn { 0% { opacity: 0; transform: translateX(-40px) scale(.96) } 100% { opacity: 1; transform: none } }
+  @keyframes gain { 0% { background: #3b3416 } 100% { } }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(10px) scale(.6) } 15% { opacity: 1; transform: translateY(0) scale(1.2) } 100% { opacity: 0; transform: translateY(-40px) scale(1) } }
+  @keyframes fly { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0 } }
+  @keyframes crown { 0%,100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-4px) rotate(6deg) } }
+  @keyframes shimmer { to { background-position: -300% 0 } }
+  @keyframes blink { 50% { opacity: .25 } }
 
   @media (max-width: 640px) {
-    .row { grid-template-columns: 2.6em 1fr auto; row-gap: 6px; }
-    .bar { grid-column: 1 / -1; grid-row: 2; }
-    .name { font-size: 1.05em; }
+    .row { grid-template-columns: 2.8em 1fr auto; row-gap: 8px; }
+    .tray { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .gem::after, .glint { opacity: 0; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>Treasure Hunt <span>Scores</span></h1>
-  <div id="status">Loading…</div>
-</header>
-<section id="summary"></section>
-<ol id="board"></ol>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="title">
+      <div class="chest-wrap"><img class="px" id="chestImg" alt=""><span class="glint"></span><span class="glint"></span><span class="glint"></span></div>
+      <h1>Treasure Hunt<br><span>Scores</span></h1>
+    </div>
+    <div id="status">Loading…</div>
+  </header>
+  <section id="summary"></section>
+  <ol id="board"></ol>
+</main>
 
 <script>
   // Published Google Sheet (File → Share → Publish to web), read as CSV.
   const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2jZ3JtXZUUZ0X1-mwzyD_QqE0bt4npR94YGSxRXEEpY_GfIFgzLqky5f7gHEqlXSJXxukkgpG71TG/pub?gid=0&single=true&output=csv';
   const REFRESH_MS = 30000;
+  const MAX_GEMS = 30;                     // per row, then "+n"
+  const DEMO = new URLSearchParams(location.search).has('demo');
+  const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- pixel-art sprites ---------------- */
+  const GEM = [
+    '...XXXX...',
+    '..XWLHHX..',
+    '.XLLHHHHX.',
+    'XLLHHHHHDX',
+    'XLHHHHHDDX',
+    '.XHHHHDDX.',
+    '..XHHDDX..',
+    '...XHDX...',
+    '....XX....',
+  ];
+  const CHEST = [
+    '..XXXXXXXXXX..',
+    '.XWWWWWWWWWWX.',
+    'XWBBBBBBBBBBWX',
+    'XWBBBBBBBBBBWX',
+    'XXXXXXGGXXXXXX',
+    'XWWWWWGGWWWWWX',
+    'XWBBBBYYBBBBWX',
+    'XWBBBBBBBBBBWX',
+    'XWWWWWWWWWWWWX',
+    'XXXXXXXXXXXXXX',
+  ];
+  const CROWN = [
+    'G...G...G',
+    'GG.GGG.GG',
+    'GGGGGGGGG',
+    'GRGGBGGRG',
+    'GGGGGGGGG',
+  ];
+  function sprite(rows, pal) {
+    let r = '';
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (pal[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`;
+    }));
+    return 'data:image/svg+xml,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${r}</svg>`);
+  }
+  // shade a hex colour: amt > 0 lightens, < 0 darkens
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = v => Math.round(amt > 0 ? v + (255 - v) * amt : v * (1 + amt));
+    return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  const gemSprite = base => sprite(GEM, { X: shade(base, -0.72), W: '#ffffff', L: shade(base, 0.5), H: base, D: shade(base, -0.38) });
+  const CHEST_URL = sprite(CHEST, { X: '#2a1708', W: '#b9783f', B: '#7a4a22', G: '#f2c14e', Y: '#8a6a1c' });
+  const CROWN_URL = sprite(CROWN, { G: '#f2c14e', R: '#e4413c', B: '#3d7bff' });
+  document.getElementById('chestImg').src = CHEST_URL;
 
   const COLOURS = {
     red: '#e4413c', blue: '#3d7bff', green: '#34c27a', yellow: '#f2d14e', gold: '#f2c14e',
-    orange: '#f28a3d', purple: '#9b6bff', pink: '#ff6bb5', white: '#f4efe3', black: '#5a6578',
-    silver: '#c9d3df', brown: '#a8714a'
+    orange: '#f28a3d', purple: '#9b6bff', pink: '#ff6bb5', white: '#dfe6ee', black: '#5a6578',
+    silver: '#c9d3df', brown: '#a8714a', diamond: '#5ee0e6', emerald: '#34c27a'
   };
-  const FALLBACK = ['#f2c14e', '#34c27a', '#9b6bff', '#f28a3d', '#ff6bb5'];
+  const FALLBACK = ['#5ee0e6', '#34c27a', '#9b6bff', '#f28a3d', '#ff6bb5'];
   const colourFor = (name, i) => COLOURS[name.trim().toLowerCase()] || FALLBACK[i % FALLBACK.length];
+  const gemCache = {};
+  const gemFor = c => gemCache[c] || (gemCache[c] = gemSprite(c));
 
+  /* ---------------- data ---------------- */
   // "PA" → "Prep A", everything else unchanged
   const prettyName = s => /^P[A-Z]$/i.test(s) ? 'Prep ' + s[1].toUpperCase() : s;
 
@@ -137,68 +264,215 @@
     if (cell || row.length) { row.push(cell); rows.push(row); }
     return rows;
   }
-
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /* ---------------- render ---------------- */
+  let prev = null;          // Map: group key -> counts from last render
+  let prevSummary = [];
 
   function render(rows) {
     const header = rows[0] || [];
-    const cats = header.slice(1).map((h, i) => ({ name: h.trim() || 'Col ' + (i + 1), colour: colourFor(h, i) }));
+    const cats = header.slice(1).map((h, i) => {
+      const colour = colourFor(h, i);
+      return { name: h.trim() || 'Treasure ' + (i + 1), colour, img: gemFor(colour) };
+    });
     const groups = rows.slice(1)
       .filter(r => r[0] && r[0].trim())
       .map(r => {
-        const counts = cats.map((_, i) => parseFloat(r[i + 1]) || 0);
-        return { name: prettyName(r[0].trim()), counts, total: counts.reduce((a, b) => a + b, 0) };
+        const key = r[0].trim();
+        const counts = cats.map((_, i) => Math.max(0, Math.floor(parseFloat(r[i + 1]) || 0)));
+        return { key, name: prettyName(key), counts, total: counts.reduce((a, b) => a + b, 0) };
       })
       .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, undefined, { numeric: true }));
 
-    const max = Math.max(1, ...groups.map(g => g.total));
+    const first = prev === null;
+    const board = document.getElementById('board');
+
+    // remember where rows were, so they can glide to their new place
+    const oldTops = new Map();
+    [...board.children].forEach(li => oldTops.set(li.dataset.key, li.getBoundingClientRect().top));
+
+    /* summary */
     const grand = groups.reduce((a, g) => a + g.total, 0);
+    const scoring = groups.filter(g => g.total > 0).length;
+    const sumVals = [grand, ...cats.map((_, i) => groups.reduce((a, g) => a + g.counts[i], 0)), scoring];
+    const statHTML = (i, img, label, extra = '') => {
+      const from = first ? 0 : (prevSummary[i] ?? 0);
+      return `<div class="stat" style="--d:${first ? i * 0.08 : 0}s;--b:${i * 0.3}s${first ? '' : ';animation:none'}">
+        <img class="px" src="${img}" alt="">
+        <div><div class="n"><span class="num" data-from="${from}" data-to="${sumVals[i]}">${from}</span>${extra}</div><div class="l">${label}</div></div></div>`;
+    };
+    document.getElementById('summary').innerHTML = [
+      statHTML(0, CHEST_URL, 'Treasures found'),
+      ...cats.map((c, i) => statHTML(i + 1, c.img, esc(c.name) + ' treasures')),
+      statHTML(cats.length + 1, CROWN_URL, 'Groups scoring', `<small> / ${groups.length}</small>`)
+    ].join('');
+    prevSummary = sumVals;
 
-    // summary
-    const summary = [
-      `<div class="stat"><div class="n">${grand}</div><div class="l">Treasures found</div></div>`,
-      ...cats.map((c, i) => {
-        const n = groups.reduce((a, g) => a + g.counts[i], 0);
-        return `<div class="stat"><div class="n">${n}</div><div class="l"><span class="dot" style="background:${c.colour}"></span>${esc(c.name)}</div></div>`;
-      }),
-      `<div class="stat"><div class="n">${groups.filter(g => g.total > 0).length}<span style="font-size:.5em;color:var(--muted)"> / ${groups.length}</span></div><div class="l">Groups scoring</div></div>`
-    ];
-    document.getElementById('summary').innerHTML = summary.join('');
+    /* leaderboard */
+    let rank = 0, last = null;
+    board.innerHTML = groups.map((g, idx) => {
+      if (g.total !== last) { rank = idx + 1; last = g.total; }
+      const before = prev ? prev.get(g.key) : null;
+      const beforeTotal = before ? before.reduce((a, b) => a + b, 0) : 0;
+      const gained = !first && g.total > beforeTotal;
 
-    // leaderboard with shared ranks for ties
-    let rank = 0, prev = null;
-    document.getElementById('board').innerHTML = groups.map((g, idx) => {
-      if (g.total !== prev) { rank = idx + 1; prev = g.total; }
+      let gems = '', shown = 0, newIdx = 0;
+      g.counts.forEach((n, ci) => {
+        for (let k = 0; k < n && shown < MAX_GEMS; k++, shown++) {
+          const isNew = !first && k >= (before ? before[ci] : 0);
+          const cls = first ? 'intro' : isNew ? 'new' : '';
+          const d = first ? 0.25 + idx * 0.07 + shown * 0.07 : isNew ? newIdx++ * 0.22 : 0;
+          gems += `<span class="gem ${cls}" data-colour="${cats[ci].colour}" style="--d:${d.toFixed(2)}s;--b:${(-rnd(0, 2.4)).toFixed(2)}s;--s:${rnd(0, 3.6).toFixed(2)}s"><img class="px" src="${cats[ci].img}" alt=""></span>`;
+        }
+      });
+      const hidden = g.total - shown;
+      if (hidden > 0) gems += `<span class="more">+${hidden}</span>`;
+      if (!g.total) gems = '<span class="empty">searching for treasure…</span>';
+
       const place = g.total > 0 ? rank : '–';
-      const cls = ['row', g.total > 0 && rank <= 3 ? 'top r' + rank : '', g.total === 0 ? 'zero' : ''].join(' ');
-      const segs = g.counts.map((n, i) => `<i style="width:${(n / max) * 100}%;background:${cats[i].colour}"></i>`).join('');
+      const medal = g.total > 0 && rank <= 3 ? ' top r' + rank : '';
+      const cls = 'row' + medal + (g.total ? '' : ' zero') + (first ? ' enter' : '') + (gained ? ' gain' : '');
       const chips = g.counts.map((n, i) =>
-        `<span class="chip" title="${esc(cats[i].name)}"><span class="dot" style="background:${cats[i].colour}"></span>${n}</span>`).join('');
-      return `<li class="${cls}">
-        <span class="rank">${place}</span>
+        `<span class="chip" title="${esc(cats[i].name)}"><img class="px" src="${cats[i].img}" alt="${esc(cats[i].name)}">${n}</span>`).join('');
+      const plus = gained ? `<span class="plus">+${g.total - beforeTotal}</span>` : '';
+      const crown = g.total > 0 && rank === 1 ? `<img class="px crown" src="${CROWN_URL}" alt="">` : '';
+      return `<li class="${cls}" data-key="${esc(g.key)}" style="--d:${(idx * 0.06).toFixed(2)}s;--g:${gained ? '0.6s' : '0s'}">
+        <span class="rank">${crown}${place}</span>
         <span class="name">${esc(g.name)}</span>
-        <span class="bar" aria-hidden="true">${segs}</span>
-        <span class="counts">${chips}<span class="total" aria-label="total">${g.total}</span></span>
+        <span class="tray">${gems}</span>
+        <span class="counts">${chips}<span class="total"><span class="num" data-from="${beforeTotal}" data-to="${g.total}" data-delay="${gained ? 700 : first ? 300 + idx * 70 : 0}">${first ? 0 : beforeTotal}</span></span>${plus}</span>
       </li>`;
     }).join('');
+
+    // glide rows from their old position (FLIP)
+    if (!first && !CALM && !document.hidden) {
+      [...board.children].forEach(li => {
+        const old = oldTops.get(li.dataset.key);
+        if (old === undefined) return;
+        const delta = old - li.getBoundingClientRect().top;
+        if (!delta) return;
+        li.style.transform = `translateY(${delta}px)`;
+        li.style.transition = 'none';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          li.style.transition = 'transform .8s cubic-bezier(.3,1.2,.5,1)';
+          li.style.transform = '';
+        }));
+      });
+    }
+
+    document.querySelectorAll('.num').forEach(countUp);
+
+    // sparkle burst as each new gem lands
+    if (!CALM) {
+      document.querySelectorAll('.gem.new').forEach(el => {
+        const delay = parseFloat(el.style.getPropertyValue('--d')) * 1000 + 550;
+        setTimeout(() => {
+          const r = el.getBoundingClientRect();
+          burst(r.left + r.width / 2, r.top + r.height / 2, el.dataset.colour);
+        }, delay);
+      });
+    }
+
+    prev = new Map(groups.map(g => [g.key, g.counts]));
   }
 
+  function countUp(el) {
+    const a = +el.dataset.from, b = +el.dataset.to, wait = +(el.dataset.delay || 0);
+    // hidden tabs don't run animation frames, so jump straight to the answer
+    if (a === b || CALM || document.hidden) { el.textContent = b; return; }
+    setTimeout(() => {
+      const t0 = performance.now(), dur = 900;
+      const step = t => {
+        const k = Math.min(1, (t - t0) / dur);
+        el.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1 && !document.hidden) requestAnimationFrame(step);
+        else el.textContent = b;
+      };
+      requestAnimationFrame(step);
+    }, wait);
+  }
+
+  function burst(x, y, colour) {
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('i');
+      const ang = rnd(0, Math.PI * 2), dist = rnd(30, 80);
+      s.className = 'spark';
+      s.style.cssText = `left:${x - 3}px;top:${y - 3}px;background:${i % 3 ? colour : '#fff'};--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist}px`;
+      document.body.appendChild(s);
+      s.addEventListener('animationend', () => s.remove());
+    }
+  }
+
+  /* ---------------- floating pixel dust ---------------- */
+  (function sky() {
+    if (CALM) return;
+    const cv = document.getElementById('sky'), cx = cv.getContext('2d');
+    const tints = ['#f2c14e', '#f2c14e', '#e4413c', '#3d7bff', '#ffffff'];
+    let W, H, dust = [];
+    function size() {
+      const dpr = window.devicePixelRatio || 1;
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(W * H / 22000);
+      dust = Array.from({ length: n }, () => ({
+        x: rnd(0, W), y: rnd(0, H), s: Math.round(rnd(2, 5)), vy: rnd(0.08, 0.35),
+        vx: rnd(-0.08, 0.08), c: tints[Math.floor(rnd(0, tints.length))], ph: rnd(0, 6.28)
+      }));
+    }
+    size(); addEventListener('resize', size);
+    (function frame(t) {
+      cx.clearRect(0, 0, W, H);
+      for (const p of dust) {
+        p.y -= p.vy; p.x += p.vx;
+        if (p.y < -10) { p.y = H + 10; p.x = rnd(0, W); }
+        cx.globalAlpha = 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(t / 700 + p.ph));
+        cx.fillStyle = p.c;
+        cx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+      }
+      requestAnimationFrame(frame);
+    })(0);
+  })();
+
+  /* ---------------- loading ---------------- */
+  const status = document.getElementById('status');
+  const stamp = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  let latest = null;
+
   async function load() {
-    const status = document.getElementById('status');
     try {
       const res = await fetch(SHEET_CSV + '&t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      render(parseCSV(await res.text()));
+      latest = parseCSV(await res.text());
+      render(latest);
       status.className = '';
-      status.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      status.textContent = 'Live · updated ' + stamp();
     } catch (e) {
       status.className = 'err';
       status.textContent = "Couldn't reach the sheet. Retrying…";
     }
   }
 
-  load();
-  setInterval(load, REFRESH_MS);
+  if (DEMO) {
+    // Demo: start from the real sheet (or blank groups), then add random treasures
+    (async () => {
+      await load();
+      if (!latest) latest = [['', 'Red', 'Blue'], ...['6A', '6B', '5A', '5B', '4A', '3A', '2A', '1A', 'PA'].map(g => [g, '', ''])];
+      render(latest);
+      status.className = '';
+      status.textContent = 'Demo mode · fake treasures';
+      setInterval(() => {
+        const r = latest[1 + Math.floor(rnd(0, latest.length - 1))];
+        const c = 1 + Math.floor(rnd(0, latest[0].length - 1));
+        r[c] = String((parseInt(r[c]) || 0) + 1);
+        render(latest);
+      }, 3500);
+    })();
+  } else {
+    load();
+    setInterval(load, REFRESH_MS);
+  }
 </script>
 </body>
 </html>
