@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><link rel="icon" href="favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treasure Hunt Scores</title>
+<style>
+  /* ============================================================
+     TREASURE HUNT LEADERBOARD
+     Live from the published Google Sheet. Each row is a group,
+     each column after the first is a treasure colour. Score =
+     total treasures found. Refreshes every 30 seconds.
+     ============================================================ */
+  :root {
+    --bg: #0f1a2b;
+    --panel: #172640;
+    --panel-2: #1e3152;
+    --ink: #f4efe3;
+    --muted: #9fb0c8;
+    --gold: #f2c14e;
+    --silver: #c9d3df;
+    --bronze: #d38b4f;
+    --bar-track: #0c1524;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: clamp(16px, 3vw, 40px);
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: 8px 24px; margin-bottom: clamp(16px, 2.5vw, 32px);
+  }
+  h1 {
+    font-size: clamp(28px, 4.5vw, 56px); font-weight: 800; letter-spacing: 0.01em;
+  }
+  h1 span { color: var(--gold); }
+  #status { color: var(--muted); font-size: clamp(13px, 1.3vw, 16px); }
+  #status.err { color: #ff8a80; }
+
+  /* summary strip */
+  #summary {
+    display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: clamp(16px, 2.5vw, 28px);
+  }
+  .stat {
+    background: var(--panel); border-radius: 14px; padding: 12px 18px; min-width: 130px;
+  }
+  .stat .n { font-size: clamp(26px, 3vw, 40px); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .l { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+
+  /* leaderboard */
+  #board { list-style: none; display: grid; gap: 8px; }
+  .row {
+    display: grid;
+    grid-template-columns: 3.2em 6.5em 1fr auto;
+    align-items: center; gap: 14px;
+    background: var(--panel); border-radius: 14px;
+    padding: 10px 16px;
+    font-size: clamp(15px, 1.7vw, 22px);
+    transition: transform 0.4s ease;
+  }
+  .row.top { background: var(--panel-2); }
+  .rank {
+    font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted);
+    width: 2.2em; height: 2.2em; border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.9em;
+  }
+  .r1 .rank { background: var(--gold); color: #3a2a00; }
+  .r2 .rank { background: var(--silver); color: #1c2430; }
+  .r3 .rank { background: var(--bronze); color: #2e1600; }
+  .name { font-weight: 800; font-size: 1.15em; white-space: nowrap; }
+  .bar {
+    height: 0.9em; background: var(--bar-track); border-radius: 99px; overflow: hidden;
+    display: flex;
+  }
+  .bar i { display: block; height: 100%; transition: width 0.6s ease; }
+  .counts { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85em;
+  }
+  .dot { width: 0.75em; height: 0.75em; border-radius: 50%; display: inline-block; flex: none; }
+  .total {
+    font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right;
+    font-size: 1.25em;
+  }
+  .zero { opacity: 0.55; }
+
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 2.6em 1fr auto; row-gap: 6px; }
+    .bar { grid-column: 1 / -1; grid-row: 2; }
+    .name { font-size: 1.05em; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Treasure Hunt <span>Scores</span></h1>
+  <div id="status">Loading…</div>
+</header>
+<section id="summary"></section>
+<ol id="board"></ol>
+
+<script>
+  // Published Google Sheet (File → Share → Publish to web), read as CSV.
+  const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT2jZ3JtXZUUZ0X1-mwzyD_QqE0bt4npR94YGSxRXEEpY_GfIFgzLqky5f7gHEqlXSJXxukkgpG71TG/pub?gid=0&single=true&output=csv';
+  const REFRESH_MS = 30000;
+
+  const COLOURS = {
+    red: '#e4413c', blue: '#3d7bff', green: '#34c27a', yellow: '#f2d14e', gold: '#f2c14e',
+    orange: '#f28a3d', purple: '#9b6bff', pink: '#ff6bb5', white: '#f4efe3', black: '#5a6578',
+    silver: '#c9d3df', brown: '#a8714a'
+  };
+  const FALLBACK = ['#f2c14e', '#34c27a', '#9b6bff', '#f28a3d', '#ff6bb5'];
+  const colourFor = (name, i) => COLOURS[name.trim().toLowerCase()] || FALLBACK[i % FALLBACK.length];
+
+  // "PA" → "Prep A", everything else unchanged
+  const prettyName = s => /^P[A-Z]$/i.test(s) ? 'Prep ' + s[1].toUpperCase() : s;
+
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render(rows) {
+    const header = rows[0] || [];
+    const cats = header.slice(1).map((h, i) => ({ name: h.trim() || 'Col ' + (i + 1), colour: colourFor(h, i) }));
+    const groups = rows.slice(1)
+      .filter(r => r[0] && r[0].trim())
+      .map(r => {
+        const counts = cats.map((_, i) => parseFloat(r[i + 1]) || 0);
+        return { name: prettyName(r[0].trim()), counts, total: counts.reduce((a, b) => a + b, 0) };
+      })
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    const max = Math.max(1, ...groups.map(g => g.total));
+    const grand = groups.reduce((a, g) => a + g.total, 0);
+
+    // summary
+    const summary = [
+      `<div class="stat"><div class="n">${grand}</div><div class="l">Treasures found</div></div>`,
+      ...cats.map((c, i) => {
+        const n = groups.reduce((a, g) => a + g.counts[i], 0);
+        return `<div class="stat"><div class="n">${n}</div><div class="l"><span class="dot" style="background:${c.colour}"></span>${esc(c.name)}</div></div>`;
+      }),
+      `<div class="stat"><div class="n">${groups.filter(g => g.total > 0).length}<span style="font-size:.5em;color:var(--muted)"> / ${groups.length}</span></div><div class="l">Groups scoring</div></div>`
+    ];
+    document.getElementById('summary').innerHTML = summary.join('');
+
+    // leaderboard with shared ranks for ties
+    let rank = 0, prev = null;
+    document.getElementById('board').innerHTML = groups.map((g, idx) => {
+      if (g.total !== prev) { rank = idx + 1; prev = g.total; }
+      const place = g.total > 0 ? rank : '–';
+      const cls = ['row', g.total > 0 && rank <= 3 ? 'top r' + rank : '', g.total === 0 ? 'zero' : ''].join(' ');
+      const segs = g.counts.map((n, i) => `<i style="width:${(n / max) * 100}%;background:${cats[i].colour}"></i>`).join('');
+      const chips = g.counts.map((n, i) =>
+        `<span class="chip" title="${esc(cats[i].name)}"><span class="dot" style="background:${cats[i].colour}"></span>${n}</span>`).join('');
+      return `<li class="${cls}">
+        <span class="rank">${place}</span>
+        <span class="name">${esc(g.name)}</span>
+        <span class="bar" aria-hidden="true">${segs}</span>
+        <span class="counts">${chips}<span class="total" aria-label="total">${g.total}</span></span>
+      </li>`;
+    }).join('');
+  }
+
+  async function load() {
+    const status = document.getElementById('status');
+    try {
+      const res = await fetch(SHEET_CSV + '&t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      render(parseCSV(await res.text()));
+      status.className = '';
+      status.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    } catch (e) {
+      status.className = 'err';
+      status.textContent = "Couldn't reach the sheet. Retrying…";
+    }
+  }
+
+  load();
+  setInterval(load, REFRESH_MS);
+</script>
+</body>
+</html>
