@@ -40,6 +40,7 @@ footer{position:fixed;left:40px;bottom:24px;color:#8f88c0;font-size:15px;pointer
 <script>
 // To add a page: add one line here. cat = filter group, live = shows a LIVE badge.
 const PAGES=[
+ {f:'https://sites.google.com/boneo.vic.edu.au/spark/',ext:1,t:'SPARK Dinosaur',d:'Visit the SPARK site',i:'🦖',cat:'School',a:'#5f6368',b:'#202124'},
  {f:'brute-force.html',t:'Brute Force Attack',d:'Find the IP in Minecraft, then try the 100 most-used passwords to break into Umbrel',i:'🔓',cat:'Networks & Security',a:'#ff7a59',b:'#5b0f1a'},
  {f:'npub.html',t:'Team Key Scanner',d:'Enter your team’s npub to unlock its Nostr profile',i:'🔑',cat:'Networks & Security',live:1,a:'#e5484d',b:'#1f4fb8'},
  {f:'seed.html',t:'Seed Phrase Vault',d:'Type your team’s 12 secret words to open its Bitcoin wallet',i:'🌱',cat:'Networks & Security',a:'#f7931a',b:'#1f4fb8'},
@@ -101,13 +102,20 @@ const PAGES=[
  var bk=PAGES.find(function(p){return p.f==='breakin.html';});
  if(bk)bk.svg='<svg viewBox="0 0 108 96" style="width:clamp(96px,8.5vw,150px);height:auto;overflow:visible" aria-hidden="true">'+micro(4,'#e5484d')+micro(60,'#4a9eea')+'</svg>';
 })();
+// SPARK Dinosaur tile shows the Google offline T-rex as pixel art
+(function(){
+ var rows=['...........########.','..........##.#######','..........##########','..........##########','..........#####.....','..........########..','#.........#####.....','#........######.....','##.....##########...','###...#######..#....','##############......','.#############......','..###########.......','...#########........','....#######.........','.....###.##.........','.....##...#.........','.....#....#.........','.....##...##........'];
+ var d='';rows.forEach(function(r,y){for(var x=0;x<r.length;x++)if(r[x]==='#')d+='M'+x+' '+y+'h1v1h-1z';});
+ var dino=PAGES.find(function(p){return p.f.indexOf('sites.google.com')>=0;});
+ if(dino)dino.svg='<svg viewBox="-1 -1 22 22" shape-rendering="crispEdges" style="width:clamp(84px,7vw,130px);height:auto" aria-hidden="true"><path d="'+d+'" fill="#f1f3f4"/><rect x="-1" y="19" width="22" height=".6" fill="#f1f3f4"/></svg>';
+})();
 const grid=document.getElementById('grid'),filters=document.getElementById('filters');
 const ORDER=['Bitcoin & Nostr','Minecraft','Games','Live Data','Networks & Security','School'];
 const cats=['All',...new Set([...ORDER,...PAGES.map(p=>p.cat)].filter(c=>PAGES.some(p=>p.cat===c)))];let cat='All';
 cats.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{cat=c;render();try{sessionStorage.setItem('cat',c)}catch(e){}};filters.appendChild(b)});
 PAGES.forEach((p,n)=>{const a=document.createElement('a');a.className='tile';a.href=p.f;a.dataset.cat=p.cat;a.style.setProperty('--a',p.a);a.style.setProperty('--b',p.b);a.style.animationDelay=(n*25)+'ms';
  a.innerHTML=`${p.live?'<span class="badge live">LIVE</span>':''}<span class="ic">${p.svg||p.i}</span><h2>${p.t}</h2><p>${p.d}</p>`;
- a.onclick=e=>{e.preventDefault();open(p.f)};grid.appendChild(a)});
+ if(p.ext){a.target='_blank';a.rel='noopener'}else a.onclick=e=>{e.preventDefault();open(p.f)};grid.appendChild(a)});
 function render(){[...filters.children].forEach(b=>b.classList.toggle('on',b.textContent===cat));grid.querySelectorAll('.tile').forEach(t=>t.classList.toggle('hide',cat!=='All'&&t.dataset.cat!==cat))}
 try{const c=sessionStorage.getItem('cat');if(c&&cats.includes(c))cat=c}catch(e){}render();
 
