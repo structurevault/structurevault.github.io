@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><link rel="icon" href="favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPARK Arcade — NFC Cartridges</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#141b24; --panel-2:#1b2531; --line:#2b3a4d;
+    --volt:#ffd60a; --arc:#4dc3ff; --hot:#ff6b35; --pink:#ff4fa3; --ok:#54e38e;
+    --text:#e9f1f7; --dim:#7f93a8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:radial-gradient(1400px 700px at 50% -200px, rgba(77,195,255,.12), transparent 60%), var(--bg);
+    color:var(--text);font-family:'Share Tech Mono',monospace;font-size:17px;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(77,195,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(77,195,255,.045) 1px,transparent 1px);
+    background-size:56px 56px;
+  }
+  a{color:inherit}
+  button{font:inherit;cursor:pointer}
+
+  /* ---------- top bar + side dots ---------- */
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;
+    padding:12px 20px;background:linear-gradient(rgba(11,15,20,.92),rgba(11,15,20,0));pointer-events:none}
+  .topbar a{pointer-events:auto;text-decoration:none;color:var(--dim);letter-spacing:2px;font-size:14px;
+    border:1px solid var(--line);border-radius:6px;padding:6px 12px;background:rgba(20,27,36,.7);transition:.2s}
+  .topbar a:hover{color:var(--volt);border-color:var(--volt)}
+  .dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:50;display:flex;flex-direction:column;gap:14px}
+  .dots a{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);display:block;transition:.25s;position:relative}
+  .dots a.on{background:var(--volt);border-color:var(--volt);box-shadow:0 0 12px var(--volt)}
+  .dots a span{position:absolute;right:22px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;letter-spacing:2px;color:var(--dim);opacity:0;transition:.2s}
+  .dots a:hover span{opacity:1}
+
+  section,header.hero{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:110px 24px 70px}
+  .kicker{font-family:'Audiowide',sans-serif;color:var(--arc);letter-spacing:5px;font-size:13px;text-transform:uppercase}
+  h2{font-family:'Audiowide',sans-serif;font-size:clamp(32px,5.5vw,60px);letter-spacing:3px;text-transform:uppercase;margin:10px 0 10px;line-height:1.05}
+  h2 em,h1 em{font-style:normal;color:var(--volt);text-shadow:0 0 18px rgba(255,214,10,.55),0 0 50px rgba(255,214,10,.25)}
+  .sub{color:var(--dim);font-size:19px;max-width:620px;line-height:1.45}
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s, transform .8s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- HERO ---------- */
+  .hero{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;min-height:100vh}
+  .hero h1{font-family:'Audiowide',sans-serif;font-size:clamp(54px,9vw,120px);line-height:.95;letter-spacing:4px;margin:16px 0 22px}
+  .hero h1 span{display:block;animation:slam .7s cubic-bezier(.2,1.4,.4,1) both}
+  .hero h1 span:nth-child(2){animation-delay:.15s;color:var(--arc);text-shadow:0 0 22px rgba(77,195,255,.5)}
+  .hero h1 span:nth-child(3){animation-delay:.3s}
+  @keyframes slam{from{opacity:0;transform:translateX(-60px) skewX(-12deg)}to{opacity:1;transform:none}}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 30px}
+  .chips span{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:30px;font-size:15px;letter-spacing:1px}
+  .cta{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:'Audiowide';letter-spacing:3px;
+    background:var(--volt);color:#111;padding:16px 28px;border-radius:10px;box-shadow:0 0 30px rgba(255,214,10,.4);transition:.2s}
+  .cta:hover{transform:translateY(-3px);box-shadow:0 0 50px rgba(255,214,10,.6)}
+  .phone{justify-self:center;width:min(330px,80vw);aspect-ratio:9/16;border-radius:34px;padding:12px;position:relative;
+    background:linear-gradient(145deg,#2b3a4d,#0d131a);box-shadow:0 0 0 2px #33465c,0 30px 80px rgba(0,0,0,.6),0 0 80px rgba(77,195,255,.25)}
+  .phone::before{content:"";position:absolute;inset:-18px;border-radius:50px;border:2px dashed rgba(77,195,255,.25);animation:spin 30s linear infinite;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .phone iframe{width:100%;height:100%;border:0;border-radius:24px;background:#000}
+  .phone .tagline{position:absolute;bottom:-44px;left:0;right:0;text-align:center;color:var(--dim);font-size:13px;letter-spacing:2px}
+  .floaters{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+  .floaters svg{position:absolute;width:90px;opacity:.16;animation:float 9s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-30px) rotate(calc(var(--r) + 8deg))}}
+
+  /* ---------- SIMULATOR ---------- */
+  .sim{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:40px;margin-top:40px;align-items:start}
+  .cab{background:linear-gradient(180deg,#1f1430,#120c1c);border-radius:22px 22px 10px 10px;padding:16px;
+    box-shadow:0 0 0 3px #3a2456,0 0 60px rgba(255,79,163,.18),0 30px 60px rgba(0,0,0,.5);position:relative}
+  .marquee{font-family:'Audiowide';text-align:center;letter-spacing:6px;font-size:20px;padding:10px;border-radius:10px;margin-bottom:14px;
+    background:linear-gradient(90deg,#ff4fa3,#ffd60a,#4dc3ff,#ff4fa3);background-size:300% 100%;animation:marq 6s linear infinite;color:#111}
+  @keyframes marq{to{background-position:300% 0}}
+  .screen{position:relative;border-radius:14px;overflow:hidden;border:10px solid #07050b;box-shadow:inset 0 0 40px #000,0 0 30px rgba(77,195,255,.15)}
+  .screen canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#05070a}
+  .crt{position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+  .panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:18px;border-radius:12px;
+    background:linear-gradient(180deg,#2a1c40,#170f24)}
+  .stick{width:70px;height:70px;border-radius:50%;background:#0c0812;display:grid;place-items:center;flex:none}
+  .stick i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8cc4,#c2185b);box-shadow:0 6px 0 #3a0d22;display:block}
+  .btns{display:grid;grid-template-columns:repeat(2,30px);gap:8px;flex:none}
+  .btns i{width:30px;height:30px;border-radius:50%;display:block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
+  .pad{position:relative;width:150px;height:150px;flex:none;border-radius:20px;display:grid;place-items:center;
+    background:radial-gradient(circle,#18324a,#0c1824);border:2px solid #2a5878;transition:.25s}
+  .pad.hover{border-color:var(--volt);box-shadow:0 0 30px rgba(255,214,10,.5)}
+  .pad .ico{width:70px;opacity:.9;transition:.3s}
+  .pad .lbl{position:absolute;bottom:8px;font-size:11px;letter-spacing:3px;color:var(--arc)}
+  .pad .ring{position:absolute;inset:20px;border-radius:50%;border:2px solid var(--arc);opacity:0}
+  .pad .ring{animation:ring 2.4s ease-out infinite}
+  .pad .ring:nth-child(2){animation-delay:.8s}.pad .ring:nth-child(3){animation-delay:1.6s}
+  .pad.active .ring{border-color:var(--volt);animation-duration:1.1s}
+  @keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+  .slot{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
+  .slot .cart{width:110px;transform:rotate(-4deg)}
+  .slot .cart:hover{transform:rotate(-4deg) translateY(-4px)}
+  .pad:has(.slot .cart) .ico,.pad:has(.slot .cart) .lbl{opacity:0}
+
+  .tray-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;color:var(--dim);letter-spacing:2px;font-size:14px}
+  .tray-head b{font-family:'Audiowide';color:var(--volt);font-weight:normal;letter-spacing:3px}
+  .tray{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .cart{width:100%;max-width:150px;justify-self:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+    filter:drop-shadow(0 12px 18px rgba(0,0,0,.5));transition:transform .2s, filter .2s}
+  .cart svg{display:block;width:100%;height:auto}
+  .tray .cart:hover{transform:translateY(-8px) rotate(-3deg);filter:drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 0 16px var(--glow))}
+  .cart.dragging{position:fixed;z-index:100;cursor:grabbing;transition:none;transform:rotate(-8deg) scale(1.08);
+    filter:drop-shadow(0 30px 30px rgba(0,0,0,.6)) drop-shadow(0 0 22px var(--glow))}
+  .cart .xray{opacity:0;transition:opacity .3s}
+  .cart:hover .xray,.cart.dragging .xray,.slot .cart .xray{opacity:1}
+  .ph{visibility:hidden}
+  .hint{margin-top:22px;color:var(--dim);font-size:14px;letter-spacing:1px;display:flex;gap:18px;flex-wrap:wrap}
+  .hint span{display:flex;align-items:center;gap:8px}
+  .hint kbd{font-family:inherit;border:1px solid var(--line);border-radius:4px;padding:2px 7px;color:var(--text)}
+
+  /* ---------- EXPLODED ---------- */
+  .explode{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;margin-top:20px}
+  .scene{perspective:1400px;height:560px;display:grid;place-items:center}
+  .stack{position:relative;width:200px;height:233px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-36deg);--gap:6px;
+    transition:transform .4s}
+  .layer{position:absolute;inset:0;transform:translateZ(calc(var(--i) * var(--gap)));transition:opacity .3s, filter .3s;transform-style:preserve-3d}
+  .layer svg{width:100%;height:100%;display:block;overflow:visible}
+  .stack.focus .layer{opacity:.18}
+  .stack.focus .layer.hl{opacity:1;filter:drop-shadow(0 0 18px var(--glow))}
+  .legend{display:flex;flex-direction:column;gap:14px}
+  .legend div{display:flex;gap:16px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:.2s}
+  .legend div:hover,.legend div.hl{border-color:var(--c);box-shadow:0 0 20px color-mix(in srgb,var(--c) 35%,transparent);transform:translateX(-6px)}
+  .legend .n{font-family:'Audiowide';font-size:28px;color:var(--c);width:34px;text-align:center}
+  .legend b{display:block;font-family:'Audiowide';font-weight:normal;letter-spacing:2px;font-size:15px}
+  .legend small{color:var(--dim);font-size:14px}
+  .slider{display:flex;align-items:center;gap:16px;margin-top:10px;max-width:560px}
+  .slider span{color:var(--dim);font-size:13px;letter-spacing:2px;white-space:nowrap}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;background:var(--line);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--volt);box-shadow:0 0 16px var(--volt);cursor:pointer;border:3px solid #111}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--volt);box-shadow:0 0 16px var(--volt);cursor:pointer;border:3px solid #111}
+
+  /* ---------- FIELD ---------- */
+  .field{display:grid;grid-template-columns:1.3fr .7fr;gap:30px;align-items:center;margin-top:30px}
+  .fieldbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px}
+  .fieldbox svg{width:100%;display:block}
+  .wave{fill:none;stroke:var(--arc);stroke-width:2.5;transform-origin:300px 380px;animation:wave 2.6s ease-out infinite;opacity:0}
+  @keyframes wave{0%{transform:scale(.12);opacity:.9}100%{transform:scale(1);opacity:0}}
+  .tag .coil{stroke:#c98a3c;transition:.3s}
+  .tag .chip{fill:#222;transition:.3s}
+  .tag.on .coil{stroke:var(--volt)}
+  .tag.on .chip{fill:var(--volt);filter:drop-shadow(0 0 6px var(--volt))}
+  .readout{text-align:center}
+  .dist{font-family:'Audiowide';font-size:clamp(56px,8vw,96px);line-height:1}
+  .dist small{font-size:.35em;color:var(--dim)}
+  .pill{display:inline-block;margin:16px 0 22px;padding:10px 18px;border-radius:30px;font-family:'Audiowide';letter-spacing:3px;font-size:15px;transition:.3s}
+  .pill.on{background:rgba(84,227,142,.15);color:var(--ok);box-shadow:0 0 0 2px var(--ok),0 0 24px rgba(84,227,142,.3)}
+  .pill.off{background:rgba(255,107,53,.12);color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+  .meter{height:16px;border-radius:10px;background:#0b1118;border:1px solid var(--line);overflow:hidden;margin:8px 0 26px}
+  .meter i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--hot),var(--volt),var(--ok));transition:width .15s;border-radius:10px}
+  .mlabel{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;letter-spacing:2px}
+
+  /* ---------- WRITE ---------- */
+  .writer{margin-top:30px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+  .wrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .wrow input{flex:1;min-width:220px;background:#0b1118;border:2px solid var(--line);border-radius:10px;color:var(--volt);
+    font-family:'Press Start 2P';font-size:16px;padding:16px;outline:none;text-transform:uppercase}
+  .wrow input:focus{border-color:var(--volt);box-shadow:0 0 20px rgba(255,214,10,.25)}
+  .qbtn{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px;font-size:20px;transition:.15s}
+  .qbtn:hover{border-color:var(--volt);transform:translateY(-2px)}
+  .hex{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;margin:24px 0}
+  .hex div{background:#0b1118;border-radius:6px;padding:8px 0 6px;text-align:center;border-bottom:3px solid var(--c);animation:pop .35s both}
+  .hex b{display:block;font-weight:normal;font-size:17px;color:var(--c)}
+  .hex small{color:var(--dim);font-size:12px;display:block;height:14px}
+  @keyframes pop{from{opacity:0;transform:scale(.4) translateY(10px)}to{opacity:1;transform:none}}
+  .keys{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--dim);letter-spacing:1px}
+  .keys span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+  .stat{background:#0b1118;border-radius:12px;padding:18px;text-align:center;border:1px solid var(--line)}
+  .stat b{display:block;font-family:'Audiowide';font-weight:normal;font-size:clamp(28px,4vw,42px);color:var(--volt)}
+  .stat small{color:var(--dim);letter-spacing:2px;font-size:13px;text-transform:uppercase}
+  .mem{height:22px;background:#0b1118;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+  .mem i{display:block;height:100%;background:linear-gradient(90deg,var(--arc),var(--volt));width:0;transition:width .5s;box-shadow:0 0 16px var(--volt)}
+  .mem span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;letter-spacing:2px}
+
+  /* ---------- PRINTER ---------- */
+  .make{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;margin-top:30px}
+  .prnbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px}
+  .prnbox svg{width:100%;display:block}
+  .lcd{font-family:'Press Start 2P';font-size:12px;line-height:1.7;background:#0a1a10;color:var(--ok);border-radius:10px;padding:16px;
+    border:2px solid #1d3b28;box-shadow:inset 0 0 20px rgba(0,0,0,.6);min-height:72px}
+  .lcd.warn{color:var(--volt);background:#1d1806;border-color:#4a3c0c;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.6}}
+  .bigbtn{width:100%;margin:16px 0 22px;padding:18px;border:0;border-radius:12px;font-family:'Audiowide';letter-spacing:3px;font-size:17px;
+    background:var(--volt);color:#111;box-shadow:0 0 30px rgba(255,214,10,.35);transition:.2s}
+  .bigbtn:hover:not(:disabled){transform:translateY(-3px)}
+  .bigbtn:disabled{background:var(--line);color:var(--dim);box-shadow:none;cursor:default}
+  .bigbtn.drop{background:var(--arc);box-shadow:0 0 30px rgba(77,195,255,.5);animation:nudge 1s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(-4px)}}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .steps li{display:flex;gap:14px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid transparent;color:var(--dim);transition:.3s}
+  .steps li i{font-style:normal;font-size:22px;width:30px;text-align:center;filter:grayscale(1);opacity:.6;transition:.3s}
+  .steps li.cur{border-color:var(--volt);background:rgba(255,214,10,.06);color:var(--text)}
+  .steps li.cur i,.steps li.done i{filter:none;opacity:1}
+  .steps li.done{color:var(--text)}
+  .steps li.done::after{content:"✓";margin-left:auto;color:var(--ok)}
+  .tip{margin-top:16px;font-size:13px;color:var(--dim);border-left:3px solid var(--arc);padding:6px 12px;line-height:1.5}
+  .tip b{color:var(--arc);font-weight:normal}
+
+  footer{position:relative;z-index:1;text-align:center;padding:60px 20px 80px;color:var(--dim);letter-spacing:2px}
+  footer .big{font-family:'Audiowide';font-size:clamp(28px,5vw,48px);color:var(--text);margin-bottom:20px}
+  footer .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+  @media (max-width:900px){
+    .hero,.sim,.explode,.field,.make{grid-template-columns:1fr}
+    .hero{padding-top:90px}
+    .tray{grid-template-columns:repeat(3,1fr)}
+    .scene{height:440px}
+    .dots{display:none}
+    .stats{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar"><a href="arcademachine.html">← SPARK ARCADE</a><a href="index.html">EXPLORE</a></div>
+<nav class="dots" id="dots">
+  <a href="#top"><span>VIDEO</span></a><a href="#play"><span>TRY IT</span></a><a href="#inside"><span>INSIDE</span></a>
+  <a href="#field"><span>POWER</span></a><a href="#write"><span>DATA</span></a><a href="#make"><span>MAKE ONE</span></a>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="floaters" id="floaters"></div>
+  <div>
+    <div class="kicker">SPARK Arcade · Cartridge Lab</div>
+    <h1><span>TAP.</span><span>LOAD.</span><span><em>PLAY.</em></span></h1>
+    <p class="sub">3D‑printed cartridges with a hidden NFC chip inside. Tap one on the arcade machine and its game loads.</p>
+    <div class="chips"><span>📶 NFC tag</span><span>🖨️ 3D printed</span><span>🔋 No battery</span><span>⚡ Instant load</span></div>
+    <a class="cta" href="#play">TRY IT ↓</a>
+  </div>
+  <div class="phone">
+    <iframe src="https://www.youtube-nocookie.com/embed/SjuthUZA854?rel=0&modestbranding=1&playsinline=1"
+      title="Loading my cores with NFC cards" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    <div class="tagline">▶ "Loading my cores with NFC cards" — Anton Gale</div>
+  </div>
+</header>
+
+<!-- ================= SIMULATOR ================= -->
+<section id="play">
+  <div class="reveal">
+    <div class="kicker">01 · Try it</div>
+    <h2>Drop a <em>cartridge</em></h2>
+    <p class="sub">Drag a cartridge onto the glowing pad, or just tap it.</p>
+  </div>
+  <div class="sim reveal">
+    <div class="cab">
+      <div class="marquee">SPARK ARCADE</div>
+      <div class="screen"><canvas id="scr" width="320" height="240"></canvas><div class="crt"></div></div>
+      <div class="panel">
+        <div class="stick"><i></i></div>
+        <div class="pad" id="pad">
+          <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+          <svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#4dc3ff" stroke-width="4" stroke-linecap="round">
+            <path d="M22 18c-6 8-6 20 0 28"/><path d="M32 12c-9 11-9 29 0 40"/><path d="M42 6c-12 14-12 38 0 52"/></svg>
+          <span class="lbl">TAP HERE</span>
+          <div class="slot" id="slot"></div>
+        </div>
+        <div class="btns"><i style="background:#ffd60a"></i><i style="background:#4dc3ff"></i><i style="background:#54e38e"></i><i style="background:#ff6b35"></i></div>
+      </div>
+    </div>
+    <div>
+      <div class="tray-head"><b>CARTRIDGES</b><span id="count">6 / 6 IN TRAY</span></div>
+      <div class="tray" id="tray"></div>
+      <div class="hint"><span>🖱️ drag → pad</span><span>👆 tap = load</span><span>⏏️ tap the loaded one to eject</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXPLODED ================= -->
+<section id="inside">
+  <div class="reveal">
+    <div class="kicker">02 · X‑ray</div>
+    <h2>What's <em>inside?</em></h2>
+    <p class="sub">Four layers. Slide to pull it apart.</p>
+  </div>
+  <div class="explode reveal">
+    <div>
+      <div class="scene"><div class="stack" id="stack"></div></div>
+      <div class="slider"><span>CLOSED</span><input type="range" id="ex" min="0" max="100" value="0"><span>EXPLODED</span></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+<!-- ================= FIELD ================= -->
+<section id="field">
+  <div class="reveal">
+    <div class="kicker">03 · Invisible power</div>
+    <h2>No <em>battery</em> needed</h2>
+    <p class="sub">The reader sends out a magnetic field. The tag's coil catches it, powers up and sends its data back.</p>
+  </div>
+  <div class="field reveal">
+    <div class="fieldbox">
+      <svg viewBox="0 0 600 440" id="fsvg">
+        <defs>
+          <linearGradient id="zone" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#54e38e" stop-opacity=".22"/><stop offset="1" stop-color="#54e38e" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect x="110" y="240" width="460" height="120" fill="url(#zone)"/>
+        <line x1="110" y1="240" x2="570" y2="240" stroke="#54e38e" stroke-dasharray="6 6" opacity=".6"/>
+        <text x="560" y="232" text-anchor="end" fill="#54e38e" font-size="13" font-family="Share Tech Mono" letter-spacing="2">IN RANGE ≈ 4 CM</text>
+        <g id="ruler"></g>
+        <g id="waves">
+          <path class="wave" d="M110 380 A190 340 0 0 1 490 380"/><path class="wave" d="M110 380 A190 340 0 0 1 490 380" style="animation-delay:.65s"/>
+          <path class="wave" d="M110 380 A190 340 0 0 1 490 380" style="animation-delay:1.3s"/><path class="wave" d="M110 380 A190 340 0 0 1 490 380" style="animation-delay:1.95s"/>
+        </g>
+        <g id="data"></g>
+        <g class="tag" id="ftag">
+          <ellipse cx="300" cy="0" rx="72" ry="15" fill="#e9f1f7" opacity=".92"/>
+          <ellipse class="coil" cx="300" cy="0" rx="62" ry="12" fill="none" stroke-width="2"/>
+          <ellipse class="coil" cx="300" cy="0" rx="52" ry="10" fill="none" stroke-width="2"/>
+          <ellipse class="coil" cx="300" cy="0" rx="42" ry="8" fill="none" stroke-width="2"/>
+          <rect class="chip" x="292" y="-4" width="16" height="8" rx="2"/>
+          <text x="384" y="5" fill="#e9f1f7" font-size="14" font-family="Share Tech Mono" letter-spacing="2">NFC TAG</text>
+        </g>
+        <rect x="170" y="380" width="260" height="40" rx="10" fill="#1b2531" stroke="#2b3a4d" stroke-width="2"/>
+        <ellipse cx="300" cy="380" rx="100" ry="14" fill="#0b1118" stroke="#4dc3ff" stroke-width="3"/>
+        <text x="300" y="410" text-anchor="middle" fill="#7f93a8" font-size="13" font-family="Share Tech Mono" letter-spacing="3">READER</text>
+      </svg>
+    </div>
+    <div class="readout">
+      <div class="dist"><span id="dval">2.0</span><small> cm</small></div>
+      <div class="pill on" id="pill">⚡ POWERED</div>
+      <div class="mlabel"><span>FIELD STRENGTH</span><span id="mval">66%</span></div>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="slider" style="margin:0"><span>CLOSE</span><input type="range" id="dist" min="0" max="10" step="0.1" value="2"><span>FAR</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WRITE ================= -->
+<section id="write">
+  <div class="reveal">
+    <div class="kicker">04 · Data</div>
+    <h2>What's <em>on</em> the chip?</h2>
+    <p class="sub">Only a few bytes: basically a note saying which game to load. Type one and watch it get written.</p>
+  </div>
+  <div class="writer reveal">
+    <div class="wrow">
+      <input id="wtext" maxlength="80" value="NEON RACER" spellcheck="false" aria-label="Text to write to the tag">
+      <div id="quick" style="display:flex;gap:8px"></div>
+    </div>
+    <div class="hex" id="hex"></div>
+    <div class="keys">
+      <span style="--c:#7f93a8">wrapper</span><span style="--c:#4dc3ff">"this is text"</span><span style="--c:#ff6b35">language</span><span style="--c:#ffd60a">your message</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sBytes">0</b><small>bytes used</small></div>
+      <div class="stat"><b>504</b><small>bytes on a tag</small></div>
+      <div class="stat"><b id="sFits">×0</b><small>would fit</small></div>
+    </div>
+    <div class="mem" style="margin-top:18px"><i id="memfill"></i><span id="memtxt">0%</span></div>
+  </div>
+</section>
+
+<!-- ================= MAKE ================= -->
+<section id="make">
+  <div class="reveal">
+    <div class="kicker">05 · Make one</div>
+    <h2>Print. <em>Hide.</em> Tap.</h2>
+    <p class="sub">The printer pauses halfway, you drop the tag in, then it prints over the top and seals it inside.</p>
+  </div>
+  <div class="make reveal">
+    <div class="prnbox"><svg viewBox="0 0 520 380" id="prn"></svg></div>
+    <div>
+      <div class="lcd" id="lcd">READY<br>PLA · 16 LAYERS</div>
+      <button class="bigbtn" id="pbtn">▶ START PRINT</button>
+      <ol class="steps" id="steps">
+        <li><i>🧊</i>Design a pocket for the tag</li>
+        <li><i>⏸️</i>Add a pause above the pocket</li>
+        <li><i>📶</i>Drop the NFC tag in</li>
+        <li><i>▶️</i>Resume: the tag gets sealed</li>
+        <li><i>📱</i>Write the game with a phone</li>
+      </ol>
+      <div class="tip"><b>Bambu Studio:</b> right‑click the layer slider → <b>Add Pause</b>.<br>Tags: 25 mm round <b>NTAG215</b> stickers.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="big">Your turn. <em style="font-style:normal;color:var(--volt)">Make a cartridge.</em></div>
+  <div class="row"><a class="cta" href="#top">▲ WATCH AGAIN</a><a class="cta" style="background:var(--arc)" href="arcademachine.html">🕹️ SPARK ARCADE</a></div>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const GAMES=[
+  {id:'race', name:'NEON RACER', c:'#ff4fa3', d:'#7a1250', icon:'🏎️', draw:'road'},
+  {id:'astro',name:'ASTRO BLAST',c:'#4dc3ff', d:'#0d4a73', icon:'🚀', draw:'stars'},
+  {id:'block',name:'BLOCK DROP', c:'#ffd60a', d:'#7a5a00', icon:'🧱', draw:'blocks'},
+  {id:'dino', name:'DINO DASH',  c:'#54e38e', d:'#14653a', icon:'🦖', draw:'runner'},
+  {id:'snake',name:'PIXEL SNAKE',c:'#ff6b35', d:'#7a2a0c', icon:'🐍', draw:'snake'},
+  {id:'pong', name:'PADDLE WARS',c:'#b388ff', d:'#41237a', icon:'🏓', draw:'pong'},
+];
+const SHELL='M10 4H110a6 6 0 0 1 6 6V122l-8 14H12l-8-14V10a6 6 0 0 1 6-6Z';
+
+function cartSVG(g,uid){
+  const id='g'+uid;
+  let ridges='';for(let i=0;i<5;i++)ridges+=`<rect x="${24+i*15}" y="10" width="8" height="16" rx="2" fill="rgba(0,0,0,.28)"/>`;
+  return `<svg viewBox="0 0 120 140"><defs>
+    <linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g.c}"/><stop offset="1" stop-color="${g.d}"/></linearGradient>
+    <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g.d}"/><stop offset="1" stop-color="#05070a"/></linearGradient></defs>
+    <path d="${SHELL}" fill="url(#${id})" stroke="rgba(0,0,0,.45)" stroke-width="2"/>
+    <path d="M12 7H108" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>
+    ${ridges}
+    <rect x="16" y="34" width="88" height="72" rx="5" fill="url(#${id}l)" stroke="rgba(255,255,255,.15)"/>
+    <text x="60" y="78" text-anchor="middle" font-size="30">${g.icon}</text>
+    <text x="60" y="98" text-anchor="middle" font-size="8.5" fill="#fff" font-family="Audiowide" letter-spacing=".5">${g.name}</text>
+    <g class="xray" fill="none" stroke="#ffd60a" stroke-width="1.3" opacity=".9">
+      <circle cx="60" cy="70" r="30" stroke-dasharray="3 3"/><circle cx="60" cy="70" r="25"/><circle cx="60" cy="70" r="21"/><circle cx="60" cy="70" r="17"/>
+      <rect x="55" y="65" width="10" height="10" fill="#ffd60a"/></g>
+    <g transform="translate(52 116)" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round">
+      <path d="M4 3c-2 3-2 7 0 10"/><path d="M8 1c-3 4-3 10 0 14"/><path d="M12 -1c-4 5-4 13 0 18"/></g>
+  </svg>`;
+}
+
+/* ---------- hero floaters ---------- */
+(()=>{const f=$('#floaters');[[4,12,-14],[84,8,12],[70,72,-8],[12,74,18],[46,88,-20],[92,46,6]].forEach(([x,y,r],i)=>{
+  const d=document.createElement('div');d.innerHTML=cartSVG(GAMES[i%6],'f'+i);const s=d.firstChild;
+  s.style.left=x+'%';s.style.top=y+'%';s.style.setProperty('--r',r+'deg');s.style.animationDelay=(-i*1.5)+'s';f.appendChild(s);});})();
+
+/* ================= SIMULATOR ================= */
+const tray=$('#tray'),slot=$('#slot'),pad=$('#pad'),cv=$('#scr'),ctx=cv.getContext('2d');
+GAMES.forEach((g,i)=>{const c=document.createElement('div');c.className='cart';c.dataset.i=i;c.style.setProperty('--glow',g.c);
+  c.innerHTML=cartSVG(g,'t'+i);tray.appendChild(c);});
+function updCount(){$('#count').textContent=tray.querySelectorAll('.cart').length+' / 6 IN TRAY';}
+
+function flipMove(c,parent,before=null){
+  const a=c.getBoundingClientRect();parent.insertBefore(c,before);
+  const b=c.getBoundingClientRect();const dx=a.left-b.left,dy=a.top-b.top,s=a.width/b.width;
+  c.style.transition='none';c.style.transformOrigin='0 0';c.style.transform=`translate(${dx}px,${dy}px) scale(${s})`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition='transform .55s cubic-bezier(.2,1.2,.4,1)';c.style.transform='';
+    setTimeout(()=>{c.style.transition='';c.style.transformOrigin='';},600);}));
+}
+function toTray(c){const i=+c.dataset.i;const next=[...tray.children].find(x=>+x.dataset.i>i);flipMove(c,tray,next||null);updCount();}
+function insert(c){const old=slot.querySelector('.cart');if(old&&old!==c)toTray(old);flipMove(c,slot);updCount();startLoad(GAMES[+c.dataset.i]);}
+function eject(c){toTray(c);setPhase('idle');}
+
+let drag=null;
+document.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.tray .cart, .slot .cart');if(!c)return;e.preventDefault();
+  const r=c.getBoundingClientRect();drag={c,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,moved:false,ph:null};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;const {c}=drag;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=true;
+    if(c.parentElement===tray){const ph=document.createElement('div');ph.className='cart ph';ph.style.height=c.offsetHeight+'px';tray.insertBefore(ph,c);drag.ph=ph;}
+    c.style.width=drag.w+'px';c.classList.add('dragging');document.body.appendChild(c);}
+  c.style.left=(e.clientX-drag.ox)+'px';c.style.top=(e.clientY-drag.oy)+'px';
+  pad.classList.toggle('hover',overPad(e));
+});
+function overPad(e){const r=pad.getBoundingClientRect(),m=30;return e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m;}
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;const {c,moved,ph}=drag;drag=null;pad.classList.remove('hover');
+  if(!moved){c.parentElement===slot?eject(c):insert(c);return;}
+  const hit=overPad(e);
+  if(ph){tray.insertBefore(c,ph);ph.remove();} else slot.appendChild(c);
+  // keep visual position for FLIP: compute from current fixed rect
+  const fixed={l:parseFloat(c.style.left),t:parseFloat(c.style.top)};
+  c.classList.remove('dragging');c.style.left=c.style.top=c.style.width='';
+  const b=c.getBoundingClientRect();c.style.transition='none';c.style.transformOrigin='0 0';
+  c.style.transform=`translate(${fixed.l-b.left}px,${fixed.t-b.top}px)`;
+  requestAnimationFrame(()=>{
+    c.style.transform='';c.style.transition='';c.style.transformOrigin='';
+    if(hit){ if(c.parentElement!==slot) insert(c); }
+    else if(c.parentElement===slot){ eject(c); }
+    else toTray(c);
+  });
+});
+
+/* ---------- screen ---------- */
+let phase='idle',pt0=0,cur=null,uid='';
+function ndef(text){const t=[...new TextEncoder().encode(text)];const pay=[2,101,110,...t];const rec=[0xD1,1,pay.length,0x54,...pay];return [3,rec.length,...rec,0xFE];}
+function setPhase(p){phase=p;pt0=performance.now();pad.classList.toggle('active',p!=='idle');}
+function startLoad(g){cur=g;let h=0;for(const ch of g.name)h=(h*31+ch.charCodeAt(0))>>>0;
+  uid='04:'+Array.from({length:6},(_,i)=>((h>>>(i*4))*7+i*53&255).toString(16).padStart(2,'0').toUpperCase()).join(':');setPhase('detect');}
+const W=320,H=240,PF='"Press Start 2P"';
+function txt(s,x,y,size,col,align='center'){ctx.font=`${size}px ${PF}`;ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(s,x,y);}
+const STARS=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2}));
+const STACK=Array.from({length:10},()=>2+Math.floor(Math.random()*5));
+const tri=x=>2*Math.abs(2*(x-Math.floor(x+.5)))-1;
+const DRAW={
+  road(t,c){const hz=110;const g=ctx.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#12002a');g.addColorStop(1,'#4a0b4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,hz);
+    ctx.fillStyle=c;ctx.beginPath();ctx.arc(160,hz,46,Math.PI,0);ctx.fill();ctx.fillStyle='#4a0b4a';for(let i=0;i<5;i++)ctx.fillRect(110,hz-8-i*9,100,2+i*.4);
+    ctx.fillStyle='#08000f';ctx.fillRect(0,hz,W,H-hz);ctx.strokeStyle=c;ctx.globalAlpha=.7;ctx.lineWidth=1;
+    for(let k=-10;k<=10;k++){ctx.beginPath();ctx.moveTo(160+k*6,hz);ctx.lineTo(160+k*70,H);ctx.stroke();}
+    for(let i=0;i<10;i++){const z=((i+t*2.5)%10)/10;const y=hz+(H-hz)*z*z;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.globalAlpha=1;const x=160+Math.sin(t*1.6)*60;ctx.fillStyle='#000';ctx.fillRect(x-24,206,48,6);ctx.fillStyle=c;ctx.fillRect(x-22,190,44,16);ctx.fillStyle='#fff';ctx.fillRect(x-14,186,28,6);ctx.fillStyle='#ffd60a';ctx.fillRect(x-20,200,6,4);ctx.fillRect(x+14,200,6,4);},
+  stars(t,c){ctx.fillStyle='#02040a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';STARS.forEach(s=>{ctx.globalAlpha=s.s/3;ctx.fillRect(s.x,(s.y+t*s.s*50)%H,s.s,s.s);});ctx.globalAlpha=1;
+    for(let i=0;i<6;i++){const ex=46+i*46+Math.sin(t*1.5)*14,ey=50+Math.sin(t*2+i)*6;ctx.fillStyle=i%2?'#ff4fa3':'#54e38e';ctx.fillRect(ex-8,ey-5,16,10);ctx.fillRect(ex-12,ey+2,4,6);ctx.fillRect(ex+8,ey+2,4,6);ctx.fillStyle='#000';ctx.fillRect(ex-4,ey-2,3,3);ctx.fillRect(ex+1,ey-2,3,3);}
+    const sx=160+Math.sin(t*1.2)*110;ctx.fillStyle='#ffd60a';for(let j=0;j<4;j++){ctx.fillRect(sx-1,200-((t*260+j*50)%190),2,8);}
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(sx,190);ctx.lineTo(sx-14,214);ctx.lineTo(sx+14,214);ctx.fill();ctx.fillStyle='#ff6b35';ctx.fillRect(sx-4,214,8,4+Math.random()*5);},
+  blocks(t,c){ctx.fillStyle='#07070f';ctx.fillRect(0,0,W,H);const cs=11,x0=105,y0=12,rows=19;ctx.strokeStyle='#2b3a4d';ctx.strokeRect(x0-2,y0-2,cs*10+4,cs*rows+4);
+    const pal=['#ff4fa3','#4dc3ff','#54e38e','#ff6b35','#b388ff'];
+    STACK.forEach((h,i)=>{for(let r=0;r<h;r++){ctx.fillStyle=pal[(i+r)%5];ctx.fillRect(x0+i*cs+1,y0+(rows-1-r)*cs+1,cs-2,cs-2);}});
+    const fr=Math.floor((t*5)%12);ctx.fillStyle=c;[[4,0],[5,0],[6,0],[5,1]].forEach(([a,b])=>ctx.fillRect(x0+a*cs+1,y0+(fr+b)*cs+1,cs-2,cs-2));
+    txt('NEXT',260,40,8,'#7f93a8');ctx.fillStyle='#4dc3ff';[[0,0],[1,0],[2,0],[3,0]].forEach(([a])=>ctx.fillRect(238+a*11,52,9,9));},
+  runner(t,c){ctx.fillStyle='#071209';ctx.fillRect(0,0,W,H);ctx.fillStyle='#183a20';for(let k=0;k<3;k++){const cx=W-((t*30+k*120)%(W+80))+40;ctx.fillRect(cx,40+k*18,40,8);ctx.fillRect(cx+8,34+k*18,24,6);}
+    ctx.fillStyle=c;ctx.fillRect(0,192,W,2);for(let k=0;k<12;k++)ctx.fillRect(W-((t*140+k*29)%W),198+(k%3)*6,4,2);
+    for(let k=0;k<2;k++){const ox=W-((t*140+k*190)%(W+190))+40;ctx.fillRect(ox,166,10,26);ctx.fillRect(ox-6,174,6,4);ctx.fillRect(ox-6,168,4,8);ctx.fillRect(ox+10,172,6,4);}
+    const jy=Math.max(0,Math.sin(t*4.2))*58;const dx=60,dy=170-jy;ctx.fillStyle='#e9f1f7';ctx.fillRect(dx,dy,18,16);ctx.fillRect(dx+10,dy-8,16,12);ctx.fillRect(dx+2,dy+16,4,6);ctx.fillRect(dx+12,dy+16,4,6);ctx.fillRect(dx-6,dy+4,6,4);ctx.fillStyle='#000';ctx.fillRect(dx+20,dy-5,3,3);},
+  snake(t,c){ctx.fillStyle='#0d0702';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(255,107,53,.08)';for(let x=0;x<W;x+=16){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.fillStyle='#ff4a5d';ctx.fillRect(16*14+2,16*4+2,12,12);ctx.fillStyle='#54e38e';ctx.fillRect(16*14+6,16*4-2,3,5);
+    for(let k=18;k>=0;k--){const tt=t-k*.07;const x=Math.round((152+Math.cos(tt*1.1)*120)/16)*16,y=Math.round((112+Math.sin(tt*1.9)*84)/16)*16;ctx.globalAlpha=1-k/22;ctx.fillStyle=k?c:'#ffd60a';ctx.fillRect(x+1,y+1,14,14);}ctx.globalAlpha=1;},
+  pong(t,c){ctx.fillStyle='#06040c';ctx.fillRect(0,0,W,H);ctx.fillStyle='#41237a';for(let y=6;y<H;y+=16)ctx.fillRect(159,y,2,8);
+    const bx=160+140*tri(t*.45),by=124+96*tri(t*.71);const ly=124+96*tri((t-.15)*.71),ry=124+96*tri((t-.25)*.71);
+    ctx.fillStyle=c;ctx.fillRect(12,ly-20,6,40);ctx.fillRect(W-18,ry-20,6,40);ctx.fillStyle='#fff';ctx.fillRect(bx-4,by-4,8,8);
+    txt(String(Math.floor(t/3)%10),120,36,16,'#b388ff');txt(String(Math.floor(t/4.3)%10),200,36,16,'#b388ff');},
+};
+function frame(now){
+  const e=(now-pt0)/1000;ctx.clearRect(0,0,W,H);
+  if(phase==='idle'){
+    ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);
+    for(let i=0;i<3;i++){const r=((now/1000*0.6+i/3)%1);ctx.strokeStyle=`rgba(77,195,255,${1-r})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(160,105,20+r*60,-Math.PI*0.35,Math.PI*0.35);ctx.stroke();}
+    ctx.fillStyle='#4dc3ff';ctx.fillRect(130,90,10,30);
+    txt('SPARK ARCADE',160,28,10,'#ff4fa3');
+    if(Math.floor(now/600)%2)txt('INSERT CARTRIDGE',160,190,10,'#ffd60a');
+    txt('NFC READY',160,218,8,'#7f93a8');
+  }else if(phase==='detect'){
+    ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);
+    const f=Math.max(0,1-e*2);ctx.fillStyle=`rgba(255,214,10,${f*.5})`;ctx.fillRect(0,0,W,H);
+    txt('◉ TAG FOUND',160,96,14,'#54e38e');txt('UID',160,134,8,'#7f93a8');txt(uid,160,154,8,'#e9f1f7');
+    if(e>.9)setPhase('read');
+  }else if(phase==='read'){
+    ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);txt('READING...',160,34,12,'#4dc3ff');
+    const b=ndef(cur.name);const n=Math.min(b.length,Math.floor(e/1.2*b.length)+1);
+    for(let i=0;i<n;i++){const col=i%8,row=Math.floor(i/8);txt(b[i].toString(16).padStart(2,'0').toUpperCase(),52+col*31,70+row*18,8,i<2||i===b.length-1?'#7f93a8':i<6?'#4dc3ff':i<9?'#ff6b35':'#ffd60a');}
+    ctx.fillStyle='#1b2531';ctx.fillRect(40,206,240,10);ctx.fillStyle='#4dc3ff';ctx.fillRect(40,206,240*Math.min(1,e/1.3),10);
+    if(e>1.5)setPhase('load');
+  }else if(phase==='load'){
+    ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);txt('LOADING',160,84,10,'#7f93a8');txt(cur.name,160,118,14,cur.c);
+    const p=Math.min(1,e/1.1);ctx.strokeStyle=cur.c;ctx.strokeRect(50,150,220,18);for(let i=0;i<Math.floor(p*20);i++){ctx.fillStyle=cur.c;ctx.fillRect(54+i*10.6,154,8,10);}
+    if(e>1.3)setPhase('game');
+  }else if(phase==='game'){
+    DRAW[cur.draw](e,cur.c);
+    if(e<2.5||Math.floor(now/500)%2){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H-30,W,22);txt('PRESS START',160,H-14,10,'#fff');}
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,4,W,20);txt(cur.name,160,19,9,cur.c);
+  }
+  requestAnimationFrame(frame);
+}
+document.fonts.load(`10px ${PF}`).finally(()=>requestAnimationFrame(frame));
+
+/* ================= EXPLODED ================= */
+const LAYERS=[ // top → bottom
+  {n:'Label',  d:'Printed art + game name', c:'#ff4fa3', svg:`<rect x="16" y="34" width="88" height="72" rx="5" fill="#160616" stroke="#ff4fa3" stroke-width="2"/><text x="60" y="78" text-anchor="middle" font-size="30">🏎️</text><text x="60" y="98" text-anchor="middle" font-size="8.5" fill="#fff" font-family="Audiowide">NEON RACER</text>`},
+  {n:'Top shell', d:'Printed over the tag', c:'#4dc3ff', svg:`<path d="${SHELL}" fill="#ff4fa3" fill-opacity=".85" stroke="#7a1250" stroke-width="2"/>${[0,1,2,3,4].map(i=>`<rect x="${24+i*15}" y="10" width="8" height="16" rx="2" fill="rgba(0,0,0,.28)"/>`).join('')}<rect x="16" y="34" width="88" height="72" rx="5" fill="rgba(0,0,0,.18)"/>`},
+  {n:'NFC tag', d:'Copper coil + tiny chip', c:'#ffd60a', svg:`<circle cx="60" cy="70" r="30" fill="#e9f1f7"/>${[26,22,18,14].map(r=>`<circle cx="60" cy="70" r="${r}" fill="none" stroke="#c98a3c" stroke-width="2"/>`).join('')}<rect x="54" y="64" width="12" height="12" rx="1" fill="#111"/>`},
+  {n:'Bottom shell', d:'Has a pocket for the tag', c:'#54e38e', svg:`<path d="${SHELL}" fill="#c2185b" stroke="#5a0b30" stroke-width="2"/><circle cx="60" cy="70" r="32" fill="#7a1250"/><circle cx="60" cy="70" r="32" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3"/>`},
+];
+const stack=$('#stack'),legend=$('#legend');
+LAYERS.forEach((L,k)=>{
+  const el=document.createElement('div');el.className='layer';el.style.setProperty('--i',LAYERS.length-1-k);el.style.setProperty('--glow',L.c);
+  el.innerHTML=`<svg viewBox="0 0 120 140">${L.svg}</svg>`;stack.appendChild(el);
+  const li=document.createElement('div');li.style.setProperty('--c',L.c);li.innerHTML=`<span class="n">${k+1}</span><span><b>${L.n.toUpperCase()}</b><small>${L.d}</small></span>`;legend.appendChild(li);
+  const on=()=>{stack.classList.add('focus');el.classList.add('hl');li.classList.add('hl');if(+ex.value<40)setEx(70);};
+  const off=()=>{stack.classList.remove('focus');el.classList.remove('hl');li.classList.remove('hl');};
+  [li,el].forEach(x=>{x.addEventListener('pointerenter',on);x.addEventListener('pointerleave',off);});
+});
+const ex=$('#ex');
+function setEx(v){ex.value=v;stack.style.setProperty('--gap',(4+v*1.1)+'px');}
+ex.addEventListener('input',()=>setEx(+ex.value));
+let exDone=false;
+new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&!exDone){exDone=true;let v=0;const tick=()=>{v+=2;setEx(v);if(v<65)requestAnimationFrame(tick);};setTimeout(tick,400);}})},{threshold:.5}).observe(stack);
+// gentle tilt with pointer
+$('#inside .scene').addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  stack.style.transform=`rotateX(${58-y*16}deg) rotateZ(${-36+x*30}deg)`;});
+
+/* ================= FIELD ================= */
+(()=>{let s='';for(let cm=0;cm<=10;cm++){const y=340-cm*30;s+=`<line x1="60" y1="${y}" x2="${cm%5?72:80}" y2="${y}" stroke="#7f93a8"/><text x="52" y="${y+4}" text-anchor="end" fill="#7f93a8" font-size="12" font-family="Share Tech Mono">${cm}</text>`;}
+  s+=`<line x1="60" y1="40" x2="60" y2="340" stroke="#7f93a8"/><text x="40" y="26" fill="#7f93a8" font-size="12" font-family="Share Tech Mono">cm</text>`;$('#ruler').innerHTML=s;})();
+const ftag=$('#ftag'),dataG=$('#data');
+dataG.innerHTML=[0,1,2,3].map(()=>`<rect width="8" height="8" rx="2" fill="#ffd60a" x="296"/>`).join('');
+let dist=2;
+function setDist(d){dist=d;const y=340-d*30;ftag.setAttribute('transform',`translate(0 ${y})`);
+  const s=1/(1+Math.pow(d/2.5,3));const on=d<=4;ftag.classList.toggle('on',on);
+  $('#dval').textContent=d.toFixed(1);$('#meter').style.width=(s*100)+'%';$('#mval').textContent=Math.round(s*100)+'%';
+  const p=$('#pill');p.className='pill '+(on?'on':'off');p.textContent=on?'⚡ POWERED':'✕ TOO FAR · NO POWER';}
+$('#dist').addEventListener('input',e=>setDist(+e.target.value));setDist(2);
+(function dataLoop(now){const y=340-dist*30,on=dist<=4;[...dataG.children].forEach((r,i)=>{const p=((now/900)+i/4)%1;r.setAttribute('y',y+8+(372-y-8)*p);r.style.opacity=on?(1-p*.6):0;});requestAnimationFrame(dataLoop);})(0);
+
+/* ================= WRITE ================= */
+const wtext=$('#wtext'),hex=$('#hex');
+GAMES.forEach(g=>{const b=document.createElement('button');b.className='qbtn';b.textContent=g.icon;b.title=g.name;b.onclick=()=>{wtext.value=g.name;renderHex();};$('#quick').appendChild(b);});
+let ht;
+function renderHex(){const t=wtext.value.toUpperCase()||' ';const b=ndef(t);hex.innerHTML='';
+  b.forEach((v,i)=>{const role=i<2||i===b.length-1?['#7f93a8','']:i<6?['#4dc3ff','']:i<9?['#ff6b35',String.fromCharCode(v)]:['#ffd60a',v<128?String.fromCharCode(v):'·'];
+    const d=document.createElement('div');d.style.setProperty('--c',role[0]);d.style.animationDelay=(i*25)+'ms';
+    d.innerHTML=`<b>${v.toString(16).padStart(2,'0').toUpperCase()}</b><small>${role[1]===' '?'␣':role[1]}</small>`;hex.appendChild(d);});
+  $('#sBytes').textContent=b.length;$('#sFits').textContent='×'+Math.floor(504/b.length);
+  const pct=b.length/504*100;$('#memfill').style.width=pct+'%';$('#memtxt').textContent=pct.toFixed(1)+'% OF THE TAG';}
+wtext.addEventListener('input',()=>{clearTimeout(ht);ht=setTimeout(renderHex,180);});renderHex();
+
+/* ================= PRINTER ================= */
+const prn=$('#prn');
+const NL=16,LH=12,BED=318,PX=150,PW=220,POCK=[5,6],GAP=[215,305],PAUSE_AT=7;
+prn.innerHTML=`
+  <rect x="20" y="16" width="480" height="350" rx="16" fill="#0e141b" stroke="#2b3a4d" stroke-width="2"/>
+  <rect x="40" y="30" width="440" height="320" rx="8" fill="#0b1016"/>
+  <rect x="60" y="${BED}" width="400" height="12" rx="3" fill="#2b3a4d"/><rect x="60" y="${BED}" width="400" height="3" fill="#4dc3ff" opacity=".5"/>
+  <g id="layers"></g>
+  <g id="ptag" opacity="0"><rect x="222" y="0" width="76" height="9" rx="4" fill="#e9f1f7"/><rect x="230" y="2" width="60" height="5" rx="2" fill="none" stroke="#c98a3c" stroke-width="1.4"/><rect x="255" y="2.5" width="10" height="4" fill="#111"/></g>
+  <g id="layers2"></g>
+  <g id="xr" opacity="0"><rect x="222" y="${BED-POCK[0]*LH-9}" width="76" height="9" rx="4" fill="none" stroke="#ffd60a" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="260" y="${BED-POCK[0]*LH-18}" text-anchor="middle" fill="#ffd60a" font-family="Share Tech Mono" font-size="12" letter-spacing="2">TAG SEALED INSIDE</text></g>
+  <g id="gantry"><rect x="40" y="-6" width="440" height="10" rx="3" fill="#1b2531"/>
+    <g id="head"><rect x="-22" y="-34" width="44" height="34" rx="6" fill="#ff6b35"/><rect x="-14" y="-28" width="28" height="6" rx="2" fill="#0b0f14"/>
+    <path d="M-7 0h14l-5 10h-4z" fill="#c9d3dd"/><circle cx="0" cy="12" r="2.5" fill="#ffd60a" id="hot"/></g></g>`;
+const layersG=$('#layers'),layers2=$('#layers2'),head=$('#head'),gantry=$('#gantry'),ptag=$('#ptag'),xr=$('#xr');
+const lcd=$('#lcd'),pbtn=$('#pbtn'),steps=[...document.querySelectorAll('#steps li')];
+let pstate='idle',pL=0,pT=0,tagY=0;
+function layerRects(i,w){const y=BED-(i+1)*LH,col=i%2?'#ff4fa3':'#f0479b';
+  if(POCK.includes(i)){const a=Math.min(w,GAP[0]-PX),b=Math.max(0,w-(GAP[1]-PX));
+    return `<rect x="${PX}" y="${y}" width="${a}" height="${LH-1}" fill="${col}"/>`+(b>0?`<rect x="${GAP[1]}" y="${y}" width="${b}" height="${LH-1}" fill="${col}"/>`:'');}
+  return `<rect x="${PX}" y="${y}" width="${w}" height="${LH-1}" fill="${col}"/>`;}
+function drawPrint(L){const full=Math.floor(L),frac=L-full;let a='',b='';
+  for(let i=0;i<Math.min(full,NL);i++){(i<PAUSE_AT?(a+=layerRects(i,PW)):(b+=layerRects(i,PW)));}
+  if(full<NL&&frac>0){const dir=full%2===0;const w=PW*frac;const r=dir?layerRects(full,w):`<g transform="translate(${2*PX+PW} 0) scale(-1 1)">${layerRects(full,w)}</g>`;
+    full<PAUSE_AT?(a+=r):(b+=r);}
+  layersG.innerHTML=a;layers2.innerHTML=b;
+  const li=Math.min(full,NL-1),y=BED-(li+1)*LH;const nx=full>=NL?PX+PW/2:(full%2===0?PX+PW*frac:PX+PW*(1-frac));
+  gantry.setAttribute('transform',`translate(0 ${y-28})`);head.setAttribute('transform',`translate(${nx} 28)`);}
+function setSteps(k){steps.forEach((s,i)=>{s.classList.toggle('done',i<k);s.classList.toggle('cur',i===k);});}
+function setP(s){pstate=s;lcd.classList.toggle('warn',s==='paused');pbtn.classList.toggle('drop',s==='paused');
+  if(s==='idle'){pbtn.disabled=false;pbtn.textContent='▶ START PRINT';lcd.innerHTML='READY<br>PLA · 16 LAYERS';setSteps(0);}
+  if(s==='printing'){pbtn.disabled=true;pbtn.textContent='PRINTING…';setSteps(pL<PAUSE_AT?1:3);}
+  if(s==='paused'){pbtn.disabled=false;pbtn.textContent='⬇ DROP IN NFC TAG';lcd.innerHTML='⏸ PAUSED<br>INSERT TAG NOW';setSteps(2);}
+  if(s==='dropping'){pbtn.disabled=true;pbtn.textContent='…';}
+  if(s==='done'){pbtn.disabled=false;pbtn.textContent='↺ PRINT AGAIN';lcd.innerHTML='✓ COMPLETE<br>NOW WRITE THE TAG';setSteps(4);}
+}
+pbtn.onclick=()=>{
+  if(pstate==='idle'||pstate==='done'){pL=0;ptag.setAttribute('opacity',0);xr.setAttribute('opacity',0);setP('printing');pT=performance.now();}
+  else if(pstate==='paused'){setP('dropping');tagY=30;ptag.setAttribute('opacity',1);}
+};
+(function ploop(now){
+  const dt=Math.min(.05,(now-pT)/1000);pT=now;
+  if(pstate==='printing'){pL+=dt*2.2;
+    if(pL>=PAUSE_AT&&!+ptag.getAttribute('opacity')){pL=PAUSE_AT;setP('paused');}
+    else if(pL>=NL){pL=NL;setP('done');xr.setAttribute('opacity',1);}
+    else{lcd.innerHTML=`PRINTING<br>LAYER ${Math.min(NL,Math.floor(pL)+1)}/${NL}`;if(pL>=PAUSE_AT)setSteps(3);}
+    drawPrint(pL);}
+  if(pstate==='dropping'){const rest=BED-POCK[0]*LH-9;tagY+=(rest-tagY)*.12+1.2;if(tagY>=rest){tagY=rest;setP('printing');}ptag.setAttribute('transform',`translate(0 ${tagY})`);}
+  if(pstate==='done'){xr.setAttribute('opacity',.55+.45*Math.sin(now/300));}
+  $('#hot').setAttribute('opacity',pstate==='printing'?.5+.5*Math.sin(now/60):.3);
+  requestAnimationFrame(ploop);
+})(performance.now());
+drawPrint(0);setP('idle');
+
+/* ================= reveal + dots ================= */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const dots=[...document.querySelectorAll('#dots a')];
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)dots.forEach(d=>d.classList.toggle('on',d.getAttribute('href')==='#'+e.target.id));}),{threshold:.45});
+['top','play','inside','field','write','make'].forEach(id=>so.observe(document.getElementById(id)));
+</script>
+</body>
+</html>
