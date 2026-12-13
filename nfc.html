@@ -70,7 +70,7 @@
   @keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-30px) rotate(calc(var(--r) + 8deg))}}
 
   /* ---------- OUR VIDEO ---------- */
-  .vidframe{margin:30px auto 0;width:fit-content;max-width:100%;padding:10px;border-radius:22px;position:relative;
+  .vidframe{justify-self:center;margin:0 auto;width:fit-content;max-width:100%;padding:10px;border-radius:22px;position:relative;
     background:linear-gradient(135deg,var(--pink),var(--volt),var(--arc));box-shadow:0 0 60px rgba(255,79,163,.3),0 30px 70px rgba(0,0,0,.5)}
   .vidframe video{display:block;max-width:100%;max-height:78vh;border-radius:14px;background:#000}
 
@@ -229,7 +229,7 @@
 
 <div class="topbar"><a href="arcademachine.html">← SPARK ARCADE</a><a href="index.html">EXPLORE</a></div>
 <nav class="dots" id="dots">
-  <a href="#top"><span>VIDEO</span></a><a href="#ours"><span>OUR CART</span></a><a href="#play"><span>TRY IT</span></a><a href="#inside"><span>INSIDE</span></a>
+  <a href="#top"><span>VIDEO</span></a><a href="#play"><span>TRY IT</span></a><a href="#inside"><span>INSIDE</span></a>
   <a href="#field"><span>POWER</span></a><a href="#write"><span>DATA</span></a><a href="#make"><span>MAKE ONE</span></a>
 </nav>
 
@@ -243,23 +243,10 @@
     <div class="chips"><span>📶 NFC tag</span><span>🖨️ 3D printed</span><span>🔋 No battery</span><span>⚡ Instant load</span></div>
     <a class="cta" href="#play">TRY IT ↓</a>
   </div>
-  <div class="phone">
-    <iframe src="https://www.youtube-nocookie.com/embed/SjuthUZA854?rel=0&modestbranding=1&playsinline=1"
-      title="Loading my cores with NFC cards" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-    <div class="tagline">▶ "Loading my cores with NFC cards" — Anton Gale</div>
-  </div>
-</header>
-
-<!-- ================= OUR CART VIDEO ================= -->
-<section id="ours">
-  <div class="reveal" style="text-align:center">
-    <div class="kicker">00 · In our classroom</div>
-    <h2>Our <em>cartridge</em></h2>
-  </div>
-  <div class="vidframe reveal">
+  <div class="vidframe">
     <video src="cart.mp4" autoplay muted loop playsinline controls preload="metadata"></video>
   </div>
-</section>
+</header>
 
 <!-- ================= SIMULATOR ================= -->
 <section id="play">
@@ -675,7 +662,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.targe
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const dots=[...document.querySelectorAll('#dots a')];
 const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)dots.forEach(d=>d.classList.toggle('on',d.getAttribute('href')==='#'+e.target.id));}),{threshold:.45});
-['top','ours','play','inside','field','write','make'].forEach(id=>so.observe(document.getElementById(id)));
+['top','play','inside','field','write','make'].forEach(id=>so.observe(document.getElementById(id)));
 </script>
 </body>
 </html>
