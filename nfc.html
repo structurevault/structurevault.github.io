@@ -74,6 +74,27 @@
     background:linear-gradient(135deg,var(--pink),var(--volt),var(--arc));box-shadow:0 0 60px rgba(255,79,163,.3),0 30px 70px rgba(0,0,0,.5)}
   .vidframe video{display:block;max-width:100%;max-height:78vh;border-radius:14px;background:#000}
 
+  /* ---------- AWARD ---------- */
+  .award{display:grid;grid-template-columns:220px 1fr;gap:36px;align-items:center}
+  .medal svg{width:100%;filter:drop-shadow(0 0 30px rgba(255,214,10,.45));animation:medal 6s ease-in-out infinite}
+  @keyframes medal{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.04)}}
+  #burst{transform-origin:100px 100px;animation:spin 24s linear infinite}
+  .ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+  .rank{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px 16px;text-align:center;position:relative;overflow:hidden}
+  .rank::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(255,214,10,.14),transparent 70%)}
+  .rank b{display:block;font-family:'Audiowide';font-weight:normal;font-size:clamp(40px,5vw,62px);color:var(--volt);text-shadow:0 0 22px rgba(255,214,10,.4);line-height:1.1}
+  .rank b span{font-size:.45em;color:var(--dim);text-shadow:none}
+  .rank small{display:block;margin-top:8px;color:var(--dim);letter-spacing:1px;font-size:14px;text-transform:uppercase;line-height:1.4}
+  .rank.hot{border-color:var(--pink);box-shadow:0 0 30px rgba(255,79,163,.25)}
+  .rank.hot b{color:var(--pink);text-shadow:0 0 22px rgba(255,79,163,.5)}
+  .rank.hot small{color:var(--text)}
+  .quote{position:relative;margin-top:40px;padding:40px 44px 30px 90px;border-radius:18px;background:linear-gradient(135deg,#1b2531,#141b24);border-left:6px solid var(--volt)}
+  .quote .qmark{position:absolute;left:22px;top:-10px;font-family:'Audiowide';font-size:120px;color:var(--volt);opacity:.8;line-height:1}
+  .quote p{font-size:clamp(20px,2.6vw,30px);line-height:1.45}
+  .quote mark{background:linear-gradient(transparent 55%,rgba(255,214,10,.45) 55%);color:var(--text);padding:0 2px}
+  .quote cite{display:block;margin-top:18px;font-style:normal;color:var(--dim);font-size:14px;letter-spacing:1px}
+  .quote cite a{color:var(--arc)}
+
   /* ---------- SIMULATOR ---------- */
   .sim{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:40px;margin-top:40px;align-items:start}
   .cab{background:linear-gradient(180deg,#1f1430,#120c1c);border-radius:22px 22px 10px 10px;padding:16px;
@@ -221,6 +242,9 @@
     .scene{height:440px}
     .dots{display:none}
     .stats{grid-template-columns:1fr}
+    .award{grid-template-columns:1fr;text-align:center}.medal{width:180px;margin:0 auto}
+    .ranks{grid-template-columns:repeat(2,1fr)}
+    .quote{padding:50px 22px 24px}
   }
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
@@ -229,7 +253,7 @@
 
 <div class="topbar"><a href="arcademachine.html">← SPARK ARCADE</a><a href="index.html">EXPLORE</a></div>
 <nav class="dots" id="dots">
-  <a href="#top"><span>VIDEO</span></a><a href="#play"><span>TRY IT</span></a><a href="#inside"><span>INSIDE</span></a>
+  <a href="#top"><span>VIDEO</span></a><a href="#award"><span>AWARD</span></a><a href="#play"><span>TRY IT</span></a><a href="#inside"><span>INSIDE</span></a>
   <a href="#field"><span>POWER</span></a><a href="#write"><span>DATA</span></a><a href="#make"><span>MAKE ONE</span></a>
 </nav>
 
@@ -247,6 +271,40 @@
     <video src="cart.mp4" autoplay muted loop playsinline controls preload="metadata"></video>
   </div>
 </header>
+
+<!-- ================= AWARD ================= -->
+<section id="award">
+  <div class="award reveal">
+    <div class="medal">
+      <svg viewBox="0 0 200 200">
+        <defs><radialGradient id="gold" cx="40%" cy="35%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#ffd60a"/><stop offset="1" stop-color="#b8860b"/></radialGradient></defs>
+        <g id="burst"></g>
+        <circle cx="100" cy="100" r="70" fill="url(#gold)" stroke="#8a6200" stroke-width="3"/>
+        <circle cx="100" cy="100" r="60" fill="none" stroke="#8a6200" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <text x="100" y="80" text-anchor="middle" font-family="Audiowide" font-size="16" fill="#5a3d00">2026</text>
+        <text x="100" y="112" text-anchor="middle" font-family="Audiowide" font-size="30" fill="#5a3d00">5★</text>
+        <text x="100" y="132" text-anchor="middle" font-family="Audiowide" font-size="10" fill="#5a3d00" letter-spacing="1">INNOVATIVE</text>
+        <text x="100" y="145" text-anchor="middle" font-family="Audiowide" font-size="10" fill="#5a3d00" letter-spacing="1">SCHOOL</text>
+      </svg>
+    </div>
+    <div>
+      <div class="kicker">🏆 As seen in The Educator Australia</div>
+      <h2>Most Innovative Schools <em>in Australia</em></h2>
+      <p class="sub">2026 5‑Star Innovative Schools · "The future of learning" by Chris Sweeney</p>
+    </div>
+  </div>
+  <div class="ranks reveal">
+    <div class="rank"><b data-count="798">0</b><small>games made by students</small></div>
+    <div class="rank"><b>1<span>/40</span></b><small>schools named in Australia</small></div>
+    <div class="rank"><b>1<span>/9</span></b><small>Victorian winners</small></div>
+    <div class="rank hot"><b>#1</b><small>the only Victorian government school on the list</small></div>
+  </div>
+  <blockquote class="quote reveal">
+    <span class="qmark">“</span>
+    <p>At Boneo Primary School in Victoria, “<mark>students have designed and published 798 games for an arcade cabinet they built themselves</mark>.”</p>
+    <cite>The Educator Australia · 2026 5‑Star Innovative Schools · <a href="https://www.kdnolan.com/articles/The%20Educator%205-Star%20Innovative%20Schools%202026%20-%20Boneo%20highlighted.png" target="_blank" rel="noopener">see the article ↗</a></cite>
+  </blockquote>
+</section>
 
 <!-- ================= SIMULATOR ================= -->
 <section id="play">
@@ -657,12 +715,18 @@ pbtn.onclick=()=>{
 })(performance.now());
 drawPrint(0);setP('idle');
 
+/* ================= AWARD ================= */
+(()=>{let s='';for(let i=0;i<24;i++){const a=i*15*Math.PI/180;s+=`<path d="M100 100 L${100+96*Math.cos(a-.09)} ${100+96*Math.sin(a-.09)} L${100+96*Math.cos(a+.09)} ${100+96*Math.sin(a+.09)}Z" fill="#ffd60a" opacity="${i%2?.25:.5}"/>`;}$('#burst').innerHTML=s;
+  const el=document.querySelector('[data-count]');let done=false;
+  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!done){done=true;const end=+el.dataset.count,t0=performance.now();
+    (function step(now){const p=Math.min(1,(now-t0)/1600);el.textContent=Math.round(end*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);})(t0);}}),{threshold:.5}).observe(el);})();
+
 /* ================= reveal + dots ================= */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const dots=[...document.querySelectorAll('#dots a')];
 const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)dots.forEach(d=>d.classList.toggle('on',d.getAttribute('href')==='#'+e.target.id));}),{threshold:.45});
-['top','play','inside','field','write','make'].forEach(id=>so.observe(document.getElementById(id)));
+['top','award','play','inside','field','write','make'].forEach(id=>so.observe(document.getElementById(id)));
 </script>
 </body>
 </html>

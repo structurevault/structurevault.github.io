@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffd500">
+<title>Brick Built Bites — Video Gallery</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink:#19283e; --paper:#fff9e8; --yellow:#ffd500; --red:#d9271c;
+    --blue:#0756a8; --green:#208348; --line:#26364d;
+    --shadow:5px 6px 0 var(--line);
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--ink); background-color:var(--paper);
+    background-image:radial-gradient(circle at 12px 12px, #e8dcbf 0 4px, transparent 4.7px);
+    background-size:30px 30px;
+    font-family:"Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif;
+  }
+  button,input { font:inherit; }
+  .wrap { width:min(1240px, calc(100% - 36px)); margin:auto; }
+  .masthead { padding:24px 0 18px; }
+  .brandline { display:flex; align-items:center; justify-content:space-between; gap:18px; }
+  .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; font-weight:1000; letter-spacing:.04em; }
+  .brand-mark { width:42px; height:42px; border:3px solid var(--ink); border-radius:10px; background:var(--yellow); display:grid; place-items:center; box-shadow:3px 3px 0 var(--ink); }
+  .brand-mark::before { content:""; width:13px; height:8px; border:2px solid var(--ink); border-radius:6px 6px 2px 2px; background:#ffe66b; box-shadow:0 1px 0 #fff5b6 inset; }
+  .brand-name { font-size:.92rem; line-height:1.05; }
+  .brand-name small { display:block; margin-top:4px; font-size:.62rem; letter-spacing:.18em; color:#59667a; }
+  .count-chip { border:2px solid var(--ink); border-radius:7px; background:white; padding:8px 12px; font-weight:900; box-shadow:3px 3px 0 var(--ink); white-space:nowrap; }
+  .hero { position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:24px; margin:12px 0 30px; padding:clamp(24px,5vw,54px); overflow:hidden; background:var(--yellow); border:3px solid var(--ink); border-radius:12px; box-shadow:var(--shadow); }
+  .hero::after { content:""; position:absolute; width:260px; height:150px; right:6%; bottom:-60px; opacity:.16; transform:rotate(-13deg); background:radial-gradient(ellipse at 19px 11px,#fff 0 9px,transparent 10px) 0 0/52px 36px,linear-gradient(var(--red),var(--red)); border:3px solid var(--ink); border-radius:10px; }
+  .eyebrow { margin:0 0 8px; font-weight:900; text-transform:uppercase; letter-spacing:.17em; font-size:.72rem; }
+  h1 { max-width:700px; margin:0; font-size:clamp(2.2rem,7vw,5.6rem); line-height:.91; letter-spacing:-.055em; text-transform:uppercase; }
+  h1 span { color:var(--red); text-shadow:2px 2px 0 white; }
+  .hero p { max-width:610px; margin:15px 0 0; font-weight:700; color:#38455a; }
+  .brick-stack { position:relative; z-index:1; width:150px; height:132px; transform:rotate(5deg); }
+  .brick { position:absolute; height:42px; border:3px solid var(--ink); border-radius:8px; box-shadow:3px 4px 0 var(--ink); }
+  .brick::before,.brick::after { content:""; position:absolute; top:-13px; width:21px; height:12px; border:3px solid var(--ink); border-bottom:0; border-radius:8px 8px 0 0; background:inherit; }
+  .brick::before { left:18px; } .brick::after { right:18px; }
+  .brick.one { width:112px; left:20px; top:14px; background:var(--red); }
+  .brick.two { width:142px; left:4px; top:62px; background:var(--blue); }
+  .brick.three { width:98px; left:27px; top:110px; background:var(--green); }
+  .toolbar { display:flex; align-items:end; justify-content:space-between; gap:16px; margin:34px 0 18px; }
+  .section-title { margin:0; font-size:1.35rem; font-weight:1000; text-transform:uppercase; letter-spacing:.04em; }
+  .section-title::before { content:""; display:inline-block; width:14px; height:14px; margin-right:9px; border:2px solid var(--ink); border-radius:4px; background:var(--red); vertical-align:1px; box-shadow:2px 2px 0 var(--ink); }
+  .search-wrap { position:relative; width:min(330px,100%); }
+  .search-wrap input { width:100%; min-height:44px; padding:10px 14px; border:2px solid var(--ink); border-radius:8px; outline:none; background:#fff; box-shadow:3px 3px 0 var(--ink); color:var(--ink); }
+  .search-wrap input:focus { box-shadow:3px 3px 0 var(--blue); border-color:var(--blue); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); gap:22px; padding-bottom:55px; }
+  .video-card { min-width:0; padding:0; overflow:hidden; border:2px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); text-align:left; cursor:pointer; box-shadow:4px 5px 0 var(--ink); transition:transform .14s ease,box-shadow .14s ease; }
+  .video-card:hover,.video-card:focus-visible { transform:translate(-2px,-3px); box-shadow:7px 8px 0 var(--ink); outline:3px solid var(--yellow); outline-offset:2px; }
+  .thumb { display:block; position:relative; aspect-ratio:16/9; overflow:hidden; background:#172238; border-bottom:2px solid var(--ink); }
+  .thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+  .thumb::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 50%,#10192769); pointer-events:none; }
+  .play { position:absolute; z-index:1; left:12px; bottom:12px; width:42px; height:42px; display:grid; place-items:center; padding-left:3px; border:2px solid var(--ink); border-radius:9px; background:var(--yellow); box-shadow:2px 2px 0 var(--ink); font-size:18px; }
+  .number { position:absolute; z-index:1; top:9px; left:9px; padding:4px 8px; border:2px solid var(--ink); border-radius:5px; color:var(--ink); background:var(--yellow); font-size:.75rem; font-weight:1000; box-shadow:2px 2px 0 var(--ink); }
+  .card-info { display:block; padding:13px 14px 15px; }
+  .card-title { display:block; min-height:2.5em; font-weight:1000; font-size:1.04rem; line-height:1.2; }
+  .card-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; color:#526176; font-size:.78rem; font-weight:800; }
+  .tag { padding:4px 7px; color:#fff; background:var(--blue); border-radius:4px; }
+  .empty { display:none; grid-column:1/-1; padding:28px; border:2px dashed #8b7f68; border-radius:10px; text-align:center; font-weight:800; }
+  footer { padding:16px 0 30px; border-top:2px solid #d6cbb4; color:#59667a; font-size:.83rem; }
+  .viewer { position:fixed; z-index:5; inset:0; display:none; place-items:center; padding:18px; background:#101a2be8; }
+  .viewer.open { display:grid; }
+  .player-box { width:min(1100px,96vw); overflow:hidden; border:3px solid var(--ink); border-radius:12px; background:var(--paper); box-shadow:8px 9px 0 #0007; }
+  .player-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:11px 14px; border-bottom:2px solid var(--ink); background:var(--yellow); }
+  .player-title { margin:0; font-size:1rem; font-weight:1000; }
+  .close { min-width:44px; min-height:40px; padding:7px 12px; border:2px solid var(--ink); border-radius:6px; background:var(--red); color:#fff; font-weight:900; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
+  .close:hover { transform:translateY(-1px); }
+  .player { display:block; width:100%; max-height:78vh; background:#080d16; }
+  @media (max-width:650px) {
+    .hero { grid-template-columns:1fr; }
+    .brick-stack { position:absolute; right:12px; bottom:-14px; transform:scale(.68) rotate(5deg); transform-origin:bottom right; opacity:.75; }
+    .hero-copy { position:relative; z-index:2; }
+    .toolbar { align-items:stretch; flex-direction:column; }
+    .search-wrap { width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; } }
+</style>
+</head>
+<body>
+<header class="masthead wrap">
+  <div class="brandline">
+    <div class="brand" aria-label="Brick Built Bites"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">BRICK BUILT BITES<small>STOP-MOTION VIDEO SHELF</small></span></div>
+    <div class="count-chip"><span id="totalCount">20</span> BUILDS</div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="headline">
+    <div class="hero-copy">
+      <p class="eyebrow">Tiny bricks · Big appetite</p>
+      <h1 id="headline">The stop-motion <span>snack shop</span></h1>
+      <p>A colorful little shelf of brick-built recipes. Pick a tile to play the film.</p>
+    </div>
+    <div class="brick-stack" aria-hidden="true"><i class="brick one"></i><i class="brick two"></i><i class="brick three"></i></div>
+  </section>
+  <div class="toolbar">
+    <h2 class="section-title">Choose your build</h2>
+    <label class="search-wrap"><input id="search" type="search" placeholder="Find a recipe…" aria-label="Search videos"></label>
+  </div>
+  <section class="grid" id="grid" aria-label="Video gallery">
+    <p class="empty" id="empty">No brickfilms match that search.</p>
+  </section>
+</main>
+<footer><div class="wrap">Local gallery · Original videos are kept untouched · Every playable file is under 10 MB</div></footer>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Video player">
+  <div class="player-box">
+    <div class="player-head"><h2 class="player-title" id="playerTitle"></h2><button class="close" id="close" type="button">Close ×</button></div>
+    <video class="player" id="player" controls playsinline preload="metadata"></video>
+  </div>
+</div>
+<script>
+const videos = [
+  {n:1,title:'Lego Chocolate Cake',file:'01 - Lego Chocolate Cake - Lego In Real Life 10 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/01.jpg',duration:'5:08',size:'8.50 MB'},
+  {n:2,title:'Lego Burger',file:'02 - Lego Burger ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/02.jpg',duration:'5:07',size:'8.92 MB'},
+  {n:3,title:'Lego Breakfast',file:'03 - Lego Breakfast - Lego In Real Life 5 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/03.jpg',duration:'3:58',size:'8.71 MB'},
+  {n:4,title:'Lego Fried Pork Cutlet Rice Bowl',file:'04 - Lego Fried Pork Cutlet Rice Bowl ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/04.jpg',duration:'4:19',size:'8.81 MB'},
+  {n:5,title:'Lego Oreo Cheesecake',file:'05 - Lego Oreo Cheesecake - Lego In Real Life 3 ⧸ Stop Motion Cooking & ASMR.webm',thumb:'_gallery_thumbs/05.jpg',duration:'2:44',size:'6.95 MB'},
+  {n:6,title:'Lego Pancake',file:'06 - Lego Pancake ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/06.jpg',duration:'5:15',size:'8.68 MB'},
+  {n:7,title:'Lego Japanese Breakfast',file:'07 - Lego Japanese Breakfast - Lego In Real Life 11 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/07.jpg',duration:'5:51',size:'8.57 MB'},
+  {n:8,title:'Lego Taiwanese Castella Cake',file:'08 - Lego Taiwanese Castella Cake ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/08.jpg',duration:'5:33',size:'8.44 MB'},
+  {n:9,title:'Lego Oreo Factory',file:'09 - Lego Oreo Factory - Stop Motion Cooking_compressed.mp4',thumb:'_gallery_thumbs/09.jpg',duration:'5:02',size:'9.09 MB'},
+  {n:10,title:'Lego Churros',file:'10 - Lego Churros - Lego In Real Life 6 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/10.jpg',duration:'4:04',size:'8.90 MB'},
+  {n:11,title:'Lego Triple Layer Cheese Cake',file:'11 - Lego Triple Layer Cheese Cake - Lego In Real Life 8 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/11.jpg',duration:'5:45',size:'8.33 MB'},
+  {n:12,title:'Lego French Toast',file:'12 - Lego French Toast - Lego In Real Life 2 ⧸ Stop Motion Cooking & ASMR.webm',thumb:'_gallery_thumbs/12.jpg',duration:'2:11',size:'6.25 MB'},
+  {n:13,title:'Lego Breakfast with Super Mario',file:'13 - Lego Breakfast with Super Mario - Lego In Real Life 14 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/13.jpg',duration:'4:53',size:'8.59 MB'},
+  {n:14,title:'Lego KitKat Factory',file:'14 - Lego KitKat Factory - Stop Motion Cooking_compressed.mp4',thumb:'_gallery_thumbs/14.jpg',duration:'5:44',size:'9.28 MB'},
+  {n:15,title:'Lego Halloween Dinner',file:'15 - Lego Halloween Dinner - Lego In Real Life 9 ⧸ Stop Motion Cooking & ASMR.webm',thumb:'_gallery_thumbs/15.jpg',duration:'2:51',size:'8.13 MB'},
+  {n:16,title:'Lego Cake Factory',file:'16 - Lego Cake Factory - Stop Motion Cooking_compressed.mp4',thumb:'_gallery_thumbs/16.jpg',duration:'6:17',size:'9.09 MB'},
+  {n:17,title:'Lego Unaju · Traditional Japanese Food',file:'17 - Lego Unaju - Traditional Japanese Food ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/17.jpg',duration:'6:12',size:'8.70 MB'},
+  {n:18,title:'Lego Orange Marmalade',file:'18 - Lego Orange Marmalade - Lego In Real Life 13  ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/18.jpg',duration:'9:22',size:'8.30 MB'},
+  {n:19,title:'Lego Cocktail',file:'19 - Lego Cocktail - Lego In Real Life 12 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/19.jpg',duration:'5:14',size:'8.61 MB'},
+  {n:20,title:'Lego Fried Shark',file:'20 - Lego Fried Shark - Lego In Real Life 4 ⧸ Stop Motion Cooking & ASMR_compressed.mp4',thumb:'_gallery_thumbs/20.jpg',duration:'4:16',size:'8.76 MB'}
+];
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
+const search = document.getElementById('search');
+const viewer = document.getElementById('viewer');
+const player = document.getElementById('player');
+const playerTitle = document.getElementById('playerTitle');
+function buildCards(query='') {
+  grid.querySelectorAll('.video-card').forEach(card => card.remove());
+  const shown = videos.filter(video => video.title.toLowerCase().includes(query.toLowerCase()));
+  shown.forEach(video => {
+    const card = document.createElement('button');
+    card.className = 'video-card'; card.type = 'button';
+    card.setAttribute('aria-label', `Play ${video.title}`);
+    card.innerHTML = `<span class="thumb"><img src="${video.thumb}" alt=""><span class="number">${String(video.n).padStart(2,'0')}</span><span class="play" aria-hidden="true">▶</span></span><span class="card-info"><span class="card-title"></span><span class="card-meta"><span>${video.duration} · ${video.size}</span><span class="tag">PLAY</span></span></span>`;
+    card.querySelector('.card-title').textContent = video.title;
+    card.addEventListener('click', () => openVideo(video));
+    grid.appendChild(card);
+  });
+  empty.style.display = shown.length ? 'none' : 'block';
+}
+function openVideo(video) {
+  playerTitle.textContent = video.title;
+  player.src = encodeURIComponent(video.file);
+  viewer.classList.add('open');
+  player.load();
+  player.play().catch(() => {});
+  document.getElementById('close').focus();
+}
+function closeVideo() {
+  viewer.classList.remove('open');
+  player.pause(); player.removeAttribute('src'); player.load();
+}
+search.addEventListener('input', () => buildCards(search.value.trim()));
+document.getElementById('close').addEventListener('click', closeVideo);
+viewer.addEventListener('click', event => { if (event.target === viewer) closeVideo(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && viewer.classList.contains('open')) closeVideo(); });
+buildCards();
+</script>
+</body>
+</html>
